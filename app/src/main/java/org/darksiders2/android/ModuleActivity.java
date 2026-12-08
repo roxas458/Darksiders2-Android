@@ -21,11 +21,12 @@ public final class ModuleActivity extends Activity {
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private Future<?> current;
     private TextView status;
-    private Button select,fixture,execution,services,graphics,linkTest,mapping,nativeLink,cancel;
+    private Button select,fixture,execution,services,graphics,linkTest,mapping,nativeLink,nativeInit,cancel;
     private static native String runExecutionFixture();
     private static native String runServiceFixture();
     private static native String runGraphicsFixture();
     private static native String runNativeMappingFixture();
+    private static native String runNativeInitFixture();
     private int generation;
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
@@ -37,7 +38,7 @@ public final class ModuleActivity extends Activity {
             v.setPadding(b.left+20,b.top+20,b.right+20,b.bottom+20);return insets;
         });
         TextView title=new TextView(this);title.setTextColor(Color.WHITE);title.setTextSize(24);
-        title.setText("MODULE LAB — 0.13.5");root.addView(title);
+        title.setText("MODULE LAB — 0.13.6");root.addView(title);
         status=new TextView(this);status.setTextColor(Color.WHITE);status.setTextIsSelectable(true);
         status.setText("Select one accessible NSO module or run the synthetic fixture.\nOnly built-in execution fixture can run. Imported code remains data-only.");root.addView(status);
         select=button(root,"Select NSO module (native staging)",this::pick);
@@ -48,6 +49,7 @@ public final class ModuleActivity extends Activity {
         linkTest=button(root,"Run cross-module relocation test",this::testLink);
         mapping=button(root,"Run native two-module mapping test",this::testMapping);
         nativeLink=button(root,"Run native NSO symbol binding test",this::testNativeLink);
+        nativeInit=button(root,"Run native initialization fixture",this::testNativeInit);
         cancel=button(root,"Cancel",this::cancel);
         button(root,"Back",this::finish);
         scroll.addView(root);setContentView(scroll);busy(false);
@@ -55,7 +57,7 @@ public final class ModuleActivity extends Activity {
     private Button button(LinearLayout root,String name,Runnable action){
         Button b=new Button(this);b.setText(name);b.setOnClickListener(v->action.run());root.addView(b);return b;
     }
-    private void busy(boolean b){select.setEnabled(!b);fixture.setEnabled(!b);execution.setEnabled(!b);services.setEnabled(!b);graphics.setEnabled(!b);linkTest.setEnabled(!b);mapping.setEnabled(!b);nativeLink.setEnabled(!b);cancel.setEnabled(b);}
+    private void busy(boolean b){select.setEnabled(!b);fixture.setEnabled(!b);execution.setEnabled(!b);services.setEnabled(!b);graphics.setEnabled(!b);linkTest.setEnabled(!b);mapping.setEnabled(!b);nativeLink.setEnabled(!b);nativeInit.setEnabled(!b);cancel.setEnabled(b);}
     private void executeFixture(){
         int token=++generation;busy(true);status.setText("Running built-in ARM64 fixture...");
         current=worker.submit(()->{
@@ -106,6 +108,16 @@ public final class ModuleActivity extends Activity {
             String result;
             try{result=NativeLinkBridge.run(NativeLinkBridge.fixture());}
             catch(Exception|LinkageError e){result="Native link fixture failed: "+e.getMessage();}
+            final String message=result;
+            runOnUiThread(()->{if(token==generation&&!isDestroyed()){status.setText(message);busy(false);}});
+        });
+    }
+    private void testNativeInit(){
+        int token=++generation;busy(true);status.setText("Testing trusted module lifecycle...");
+        current=worker.submit(()->{
+            String result;
+            try{System.loadLibrary("ds2runtime");result=runNativeInitFixture();}
+            catch(LinkageError|RuntimeException e){result="Native initialization unavailable: "+e.getMessage();}
             final String message=result;
             runOnUiThread(()->{if(token==generation&&!isDestroyed()){status.setText(message);busy(false);}});
         });

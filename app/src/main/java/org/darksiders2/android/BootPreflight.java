@@ -20,7 +20,7 @@ final class BootPreflight {
     }
     private final ContentResolver resolver;
     private final Uri tree;
-    private final StringBuilder log=new StringBuilder("GAME BOOT PREFLIGHT — 0.13.5\n");
+    private final StringBuilder log=new StringBuilder("GAME BOOT PREFLIGHT — 0.13.6\n");
     private int visited=0;
     private final List<NativeLinkPlan.Unit> nativeUnits=new ArrayList<>();
     private long retainedBytes=0;
@@ -151,7 +151,11 @@ final class BootPreflight {
             line("  "+LinkCandidates.analyze(linkModules).summary());
             line("  Native multi-module data binding:");
             if(!nativeBudgetExceeded&&rejected==0&&nativeUnits.size()==modules.size()&&!nativeUnits.isEmpty()){
-                try{line(NativeLinkBridge.run(nativeUnits));}
+                try{
+                    line(NativeLinkBridge.run(nativeUnits));
+                    try{line(InitializationPlan.build(nativeUnits,NativeLinkPlan.build(nativeUnits),graph).summary());}
+                    catch(IOException e){line("Constructor plan rejected: "+e.getMessage());}
+                }
                 catch(Exception|LinkageError e){line("  Link plan rejected: "+e.getMessage());}
             }else line("  Skipped: incomplete module set or aggregate memory budget");
             nativeUnits.clear();retainedBytes=0;

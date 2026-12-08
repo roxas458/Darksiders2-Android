@@ -2,6 +2,10 @@
 
 Unofficial Android compatibility research project for Darksiders II: Deathinitive Edition.
 
+## 0.13.6 — Native Module Initialization
+
+Adds a read-only constructor plan using DT_INIT and relocated DT_INIT_ARRAY candidates, dependency ordering, code-range checks and bounded arrays. A separate trusted ARM64 fixture tests dependency-first initialization, ordered callbacks, once-only behavior, reverse cleanup and host TLS isolation. No original constructor invocation or guest TLS ABI. Imported NSO images remain non-executable; game boot is blocked.
+
 ## 0.13.5 — Native Symbol Resolution (data-only)
 
 Adds a bounded multi-module name registry and binding planner for ordinary ELF64 symbols, unique strong/weak matching, local/protected definitions, missing weak zero and ABS64/GLOB_DAT/JUMP_SLOT plus relative records. JNI stages all admitted images simultaneously, validates target/provider ranges, writes actual native data addresses, verifies values and seals read-only. Boot preflight attempts the plan only on a complete admitted set within 64 MiB image budget. No executable mapping, guest lookup scope/version semantics, TLS, initializers or game entry. Diagnostic linking is not proof of correct guest linking.

@@ -54,7 +54,7 @@ public final class MainActivity extends Activity {
         TextView title = label(root,"DARKSIDERS II\nANDROID");
         title.setTextSize(34);
         title.setTextColor(Color.rgb(220,198,150));
-        label(root,"0.13.5 | Native Symbol Resolution");
+        label(root,"0.13.6 | Native Module Initialization");
         label(root,"GAME LAUNCH — unavailable: original runtime not integrated");
         Button play=new Button(this);play.setText("Play Darksiders II (not available)");play.setEnabled(false);root.addView(play);
         button(root,"Game boot preflight",()->startActivity(new Intent(this,BootActivity.class)));
@@ -119,7 +119,7 @@ public final class MainActivity extends Activity {
         if(configuration!=null) configuration.setText(new AppSettings(this).summary());
     }
     private void shareDiagnostics() {
-        String data="0.13.5 — Diagnostic report\n"+status.getText()+"\n"+new AppSettings(this).summary()
+        String data="0.13.6 — Diagnostic report\n"+status.getText()+"\n"+new AppSettings(this).summary()
             +"\n"+dataStatus.getText()+"\nOriginal game launch unavailable";
         Intent share=new Intent(Intent.ACTION_SEND);
         share.setType("text/plain");share.putExtra(Intent.EXTRA_TEXT,data);

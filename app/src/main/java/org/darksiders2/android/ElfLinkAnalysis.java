@@ -24,7 +24,7 @@ final class ElfLinkAnalysis {
         final String name; final List<Symbol> symbols; final List<Reloc> relocs;
         final SortedMap<Integer,Integer> types; final int unsupported,invalid;
         final boolean relr,versioned,init;
-        boolean otherRelocations=false; int relrTargets=0; List<Reloc> relativeRecords=Collections.emptyList(); String initSummary="not inspected";
+        boolean otherRelocations=false; long initAddress=0, initArrayAddress=-1, initArraySize=0; boolean initMetadataValid=true, preinitPresent=false; int relrTargets=0; List<Reloc> relativeRecords=Collections.emptyList(); String initSummary="not inspected";
         Module(String name,List<Symbol> symbols,List<Reloc> relocs,SortedMap<Integer,Integer> types,int unsupported,int invalid,boolean relr,boolean versioned,boolean init){
             this.name=name;this.symbols=Collections.unmodifiableList(symbols);this.relocs=Collections.unmodifiableList(relocs);
             this.types=Collections.unmodifiableSortedMap(types);this.unsupported=unsupported;this.invalid=invalid;
@@ -169,6 +169,8 @@ final class ElfLinkAnalysis {
             t.containsKey(0x6ffffff0L)||t.containsKey(0x6ffffffcL)||t.containsKey(0x6ffffffeL),
             t.containsKey(12L)||t.containsKey(25L)||t.containsKey(32L));
         result.otherRelocations=t.containsKey(17L)||t.containsKey(18L)||t.containsKey(0x6000000fL)||t.containsKey(0x60000011L)||t.containsKey(0x6fffe000L)||t.containsKey(0x6fffe001L);
+        result.initAddress=initAddr;result.initArrayAddress=initArray;result.initArraySize=initSize;
+        result.initMetadataValid=initValid;result.preinitPresent=t.containsKey(32L)||t.containsKey(33L);
         result.relrTargets=relrTargets;
         result.relativeRecords=Collections.unmodifiableList(relativeRecords);
         result.initSummary=(initValid?"DT_INIT/DT_INIT_ARRAY bounds plausible":"invalid initializer metadata")+"; array bytes: "+initSize+"; not called";
