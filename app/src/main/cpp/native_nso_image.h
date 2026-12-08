@@ -99,6 +99,32 @@ public:
             if(check!=value)throw std::runtime_error("Relative write mismatch");
         }
     }
+    uintptr_t checkedAddress(uint64_t offset) const {
+        if(offset>=imageSize_||!covered(static_cast<size_t>(offset),1))
+            throw std::runtime_error("Symbol outside mapped segment");
+        return reinterpret_cast<uintptr_t>(image()+offset);
+    }
+    void validateWrites(const std::vector<std::array<uint64_t,2>>& writes) const {
+        if(sealed_||writes.size()>262144)throw std::runtime_error("Binding state or budget");
+        std::unordered_set<size_t> seen;
+        for(auto w:writes){
+            if(w[0]>imageSize_||(w[0]&7)||!contains(dataRange(),static_cast<size_t>(w[0]),8)||
+               !seen.insert(static_cast<size_t>(w[0])).second)
+                throw std::runtime_error("Binding target rejected");
+        }
+    }
+    void commitWrites(const std::vector<std::array<uint64_t,2>>& writes){
+        validateWrites(writes);
+        for(auto w:writes){
+            std::memcpy(image()+w[0],&w[1],8);
+            uint64_t check=0;std::memcpy(&check,image()+w[0],8);
+            if(check!=w[1])throw std::runtime_error("Binding verification failed");
+        }
+    }
+    uint64_t readDataWord(size_t off) const {
+        if(!contains(dataRange(),off,8))throw std::runtime_error("Read outside data");
+        uint64_t value=0;std::memcpy(&value,image()+off,8);return value;
+    }
     void seal(){
         if(sealed_)throw std::runtime_error("Already sealed");
         sealed_=true;

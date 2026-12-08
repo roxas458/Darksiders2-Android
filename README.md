@@ -2,6 +2,10 @@
 
 Unofficial Android compatibility research project for Darksiders II: Deathinitive Edition.
 
+## 0.13.5 — Native Symbol Resolution (data-only)
+
+Adds a bounded multi-module name registry and binding planner for ordinary ELF64 symbols, unique strong/weak matching, local/protected definitions, missing weak zero and ABS64/GLOB_DAT/JUMP_SLOT plus relative records. JNI stages all admitted images simultaneously, validates target/provider ranges, writes actual native data addresses, verifies values and seals read-only. Boot preflight attempts the plan only on a complete admitted set within 64 MiB image budget. No executable mapping, guest lookup scope/version semantics, TLS, initializers or game entry. Diagnostic linking is not proof of correct guest linking.
+
 ## 0.13.4 — Native NSO Integration (non-executable)
 
 Connects staged NSO segments to a bounded JNI native mapping with guard pages, host page-size handling, byte-for-byte transfer verification and BSS zero checks. The analyzed RELA RELATIVE and standard RELR entries can be applied to the temporary non-executable native image using its actual mapped base, with range/duplicate validation. All mapped pages are sealed read-only and unmapped. No guest symbol-dependent relocation, initializers, executable permissions or original game execution. Shared host pages are reported, not treated as executable segment permission compatibility. Device and game inputs remain unverified.

@@ -20,8 +20,11 @@ final class BootPreflight {
     }
     private final ContentResolver resolver;
     private final Uri tree;
-    private final StringBuilder log=new StringBuilder("GAME BOOT PREFLIGHT — 0.13.4\n");
+    private final StringBuilder log=new StringBuilder("GAME BOOT PREFLIGHT — 0.13.5\n");
     private int visited=0;
+    private final List<NativeLinkPlan.Unit> nativeUnits=new ArrayList<>();
+    private long retainedBytes=0;
+    private boolean nativeBudgetExceeded=false;
     private final ModuleLayout layout=new ModuleLayout();
     private final List<ElfLinkAnalysis.Module> linkModules=new ArrayList<>();
     BootPreflight(ContentResolver resolver,Uri tree){this.resolver=resolver;this.tree=tree;}
@@ -78,6 +81,10 @@ final class BootPreflight {
         try{
             ElfLinkAnalysis.Module link=ElfLinkAnalysis.parse(e.name,image);
             linkModules.add(link);line("    "+link.summary());
+            long remaining=rt.maxMemory()-(rt.totalMemory()-rt.freeMemory());
+            if(!nativeBudgetExceeded&&image.bytes.length<=NativeLinkPlan.MAX_BYTES-retainedBytes&&remaining>16L*1024*1024){
+                nativeUnits.add(new NativeLinkPlan.Unit(image,link));retainedBytes+=image.bytes.length;
+            }else{nativeBudgetExceeded=true;nativeUnits.clear();retainedBytes=0;}
         }catch(InterruptedIOException interrupted){throw interrupted;}
         catch(IOException|RuntimeException failure){line("    ELF64 analysis unavailable: "+failure.getMessage());}
         line("    "+NativeNsoBridge.inspect(image));
@@ -142,7 +149,13 @@ final class BootPreflight {
             line("  "+layout.summary());
             line("  Symbol table coverage: "+linkModules.size()+"/"+modules.size());
             line("  "+LinkCandidates.analyze(linkModules).summary());
-            line("  Native relative-only diagnostic copies are discarded; full guest binding NOT IMPLEMENTED");
+            line("  Native multi-module data binding:");
+            if(!nativeBudgetExceeded&&rejected==0&&nativeUnits.size()==modules.size()&&!nativeUnits.isEmpty()){
+                try{line(NativeLinkBridge.run(nativeUnits));}
+                catch(Exception|LinkageError e){line("  Link plan rejected: "+e.getMessage());}
+            }else line("  Skipped: incomplete module set or aggregate memory budget");
+            nativeUnits.clear();retainedBytes=0;
+            line("  Full guest linking and execution NOT IMPLEMENTED");
             line("04 — RomFS read probe");
             boolean resource=rom!=null&&inspectRomfs(rom);
             line("  Readable nonempty resource: "+resource+" (not a mounted filesystem)");
