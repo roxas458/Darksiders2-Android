@@ -15,8 +15,11 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r tools/requirements-cpu-probe.txt
       - run: python tools/nso_cpu_probe.py --self-test --out cpu-probe-report.json
+      - run: python tools/guest_runtime.py --self-test --out guest-runtime-report.json
       - uses: actions/upload-artifact@v4
         with:
           name: host-cpu-probe-report
-          path: cpu-probe-report.json
+          path: |
+            cpu-probe-report.json
+            guest-runtime-report.json
           if-no-files-found: error
