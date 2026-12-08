@@ -2,6 +2,10 @@
 
 Unofficial Android compatibility research project for Darksiders II: Deathinitive Edition.
 
+## 0.6.0 — Mobile Touch Controls
+
+Adds a landscape input diagnostic with independent virtual movement/look sticks, pointer-ID multitouch tracking, twelve digital controls, physical Android gamepad axes/buttons, persisted sensitivity and opacity, and a synchronized C++ input snapshot via JNI. Input is reset on cancellation, focus loss, pause and device removal. The original game's input API is not integrated; device testing remains necessary.
+
 ## 0.5.0 — Audio & Cinematics
 
 Adds a native AAudio PCM16 streaming diagnostic with a quiet three-second synthetic tone, negotiated sample rate and buffer reporting, volume and audio-focus handling. A separate local video diagnostic uses Android VideoView/MediaPlayer for platform-supported video/audio playback and synchronization. No game audio banks, proprietary cinematic formats or guest audio API are integrated. Device playback is unverified.

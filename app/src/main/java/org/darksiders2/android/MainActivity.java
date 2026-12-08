@@ -53,13 +53,14 @@ public final class MainActivity extends Activity {
         });
         TextView title = label(root,"DARKSIDERS II\nANDROID");
         title.setTextSize(28);
-        label(root,"0.5.0 | Audio & Cinematics\nDiagnostic build — gameplay unavailable");
+        label(root,"0.6.0 | Mobile Touch Controls\nDiagnostic build — gameplay unavailable");
         status = label(root,"");
         status.setTextIsSelectable(true);
         button(root,"Run compatibility check",this::refresh);
         button(root,"Run native runtime self-test",this::runtimeTest);
         button(root,"Open Vulkan graphics test",() -> startActivity(new Intent(this,VulkanActivity.class)));
         button(root,"Open audio & cinematic tests",() -> startActivity(new Intent(this,MediaActivity.class)));
+        button(root,"Open mobile controls test",() -> startActivity(new Intent(this,InputActivity.class)));
         label(root,"GAME DATA");
         dataStatus = label(root,"");
         dataStatus.setTextIsSelectable(true);

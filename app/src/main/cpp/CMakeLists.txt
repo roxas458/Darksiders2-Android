@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(ds2runtime LANGUAGES CXX)
-add_library(ds2runtime SHARED runtime.cpp runtime_selftest.cpp vulkan_demo.cpp audio_engine.cpp)
+add_library(ds2runtime SHARED runtime.cpp runtime_selftest.cpp vulkan_demo.cpp audio_engine.cpp input_bridge.cpp)
 target_compile_features(ds2runtime PRIVATE cxx_std_17)
 target_link_libraries(ds2runtime PRIVATE dl android vulkan aaudio)
