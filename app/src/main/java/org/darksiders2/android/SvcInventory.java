@@ -34,7 +34,8 @@ final class SvcInventory {
             case 0x16:return "CloseHandle (fixture modeled)";
             case 0x1e:return "GetSystemTick (fixture modeled)";
             case 0x25:return "GetThreadId (fixture modeled)";
-            case 0x21:return "SendSyncRequest (header only)";
+            case 0x1f:return "ConnectToNamedPort (sm: fixture)";
+            case 0x21:return "SendSyncRequest (limited CMIF fixture)";
             default:return "not modeled";
         }
     }
@@ -48,7 +49,7 @@ final class SvcInventory {
             int word=b.getInt(t.offset+i);r.scanned++;
             if((word&0xffe0001f)!=0xd4000001)continue;
             int id=(word>>>5)&0xffff;r.counts.merge(id,1,Integer::sum);
-            if(id==0x16||id==0x1e||id==0x25||id==1||id==2||id==6||id==0x11||id==0x12||id==0x17||id==0x18||id==0x45)r.known++;
+            if(id==0x16||id==0x1e||id==0x25||id==1||id==2||id==6||id==0x11||id==0x12||id==0x17||id==0x18||id==0x45||id==0x1f)r.known++;
             else if(id==0x21)r.ipc++;else r.unknown++;
         }
         return r;

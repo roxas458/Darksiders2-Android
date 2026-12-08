@@ -2,6 +2,10 @@
 
 Unofficial Android compatibility research project for Darksiders II: Deathinitive Edition.
 
+## 0.13.9 — Horizon IPC & System Services (fixture subset)
+
+Adds bounded HIPC/CMIF request and response framing, PID-special-header parsing, moved session handles, sm: fixture registration and GetServiceHandle. ConnectToNamedPort and SendSyncRequest now route modeled requests to project-local ds2:fs and ds2:sys services. The read-only filesystem fixture reads only the existing synthetic resource; no fsp-srv, real RomFS, descriptor buffers, domains, TIPC or game execution. Unsupported/malformed messages return explicit diagnostic statuses.
+
 ## 0.13.8 — Horizon Kernel Compatibility (fixture model)
 
 Adds an 8 MiB bounded guest heap model, 4 KiB page permissions, memory queries and paired event handles. The fixture dispatcher models SetHeapSize, SetMemoryPermission, QueryMemory, CreateEvent, SignalEvent, ClearEvent, ResetSignal and event-only WaitSynchronization polling. No executable guest memory, blocking scheduler or actual guest SVC interception. Host and Android fixture tests use simulated guest addresses, not raw host pointers.

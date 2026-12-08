@@ -1,6 +1,7 @@
 #pragma once
 #include "host_services.h"
 #include "guest_memory.h"
+#include "cmif_fixture.h"
 #include <memory>
 #include <limits>
 #include <array>
@@ -61,13 +62,83 @@ inline uint64_t ticksFromNs(uint64_t ns){
     return (ns/1000000000ULL)*19200000ULL+
         ((ns%1000000000ULL)*19200000ULL)/1000000000ULL;
 }
-enum class Dispatch { Handled, Unsupported, IpcNotImplemented, WaitNotImplemented };
+enum class Dispatch { Handled, Unsupported, IpcNotImplemented, IpcMalformed, WaitNotImplemented };
 class KernelFixture {
-    struct Handle { enum class Kind{Thread,Service,ReadableEvent,WritableEvent};Kind kind;uint64_t object; };
+    struct Handle { enum class Kind{Thread,Service,IpcSession,ReadableEvent,WritableEvent};Kind kind;uint64_t object; };
     host::Services services_;
     std::unordered_map<uint32_t,Handle> handles_;
     std::unordered_map<uint64_t,bool> events_;
+    enum class ServiceKind { Manager, FileFixture, SystemFixture };
+    struct Session {ServiceKind kind;bool registered=false;};
+    std::unordered_map<uint32_t,Session> sessions_;
     GuestMemory memory_;
+    uint32_t newSession(ServiceKind kind){
+        uint32_t h=add({Handle::Kind::IpcSession,0});
+        try{sessions_.emplace(h,Session{kind,false});}
+        catch(...){handles_.erase(h);throw;}
+        return h;
+    }
+    Dispatch serviceCall(uint32_t handle,Thread& thread){
+        cmif::Request r;
+        try{r=cmif::parse(thread.local);}catch(const std::runtime_error&){return Dispatch::IpcMalformed;}
+        auto& session=sessions_.at(handle);
+        auto send=[&](uint32_t status,const std::vector<uint8_t>& bytes=std::vector<uint8_t>{},uint32_t moved=0){
+            cmif::reply(thread.local,status,bytes,moved);thread.regs.x[0]=0;return Dispatch::Handled;
+        };
+        if(session.kind==ServiceKind::Manager){
+            if(r.command==0){
+                if(!r.pid||r.payload.size()!=8||cmif::word(r.payload,0)||cmif::word(r.payload,4))return Dispatch::IpcMalformed;
+                session.registered=true;return send(0);
+            }
+            if(r.command!=1)return Dispatch::IpcNotImplemented;
+            if(r.pid||r.payload.size()!=8)return Dispatch::IpcMalformed;
+            if(!session.registered)return send(result(21,2));
+            auto name=cmif::serviceName(r.payload);
+            if(name.empty())return send(result(21,6));
+            ServiceKind kind;
+            if(name=="ds2:fs")kind=ServiceKind::FileFixture;
+            else if(name=="ds2:sys")kind=ServiceKind::SystemFixture;
+            else return send(result(21,7));
+            if(handles_.size()>=64)return send(result(21,3));
+            return send(0,{},newSession(kind));
+        }
+        if(r.pid)return Dispatch::IpcMalformed;
+        if(session.kind==ServiceKind::SystemFixture){
+            if(r.command!=0)return Dispatch::IpcNotImplemented;
+            if(!r.payload.empty())return Dispatch::IpcMalformed;
+            std::vector<uint8_t> bytes;cmif::append(bytes,1);return send(0,bytes);
+        }
+        // Project-local read-only fixture protocol, not fsp-srv.
+        if(r.command>1)return Dispatch::IpcNotImplemented;
+        if((r.command==0&&!r.payload.empty())||(r.command==1&&r.payload.size()!=8))return Dispatch::IpcMalformed;
+        uint32_t offset=r.command==1?cmif::word(r.payload,0):0;
+        uint32_t count=r.command==1?cmif::word(r.payload,4):0;
+        if(offset>7||count>128)return send(InvalidSize);
+        struct Lease {
+            host::Services& services;uint32_t handle=0;
+            ~Lease(){if(handle){host::Request r{};r.op=host::Op::Close;r.handle=handle;services.call(r);}}
+        };
+        Lease service{services_},file{services_};
+        host::Request req{};req.op=host::Op::OpenService;req.name="fixture.fs";
+        auto response=services_.call(req);
+        if(response.status!=host::Status::Ok)return send(ResourceLimit);
+        service.handle=static_cast<uint32_t>(response.value);
+        req={};req.op=host::Op::OpenFile;req.handle=service.handle;req.name="romfs:/fixture.txt";
+        response=services_.call(req);
+        if(response.status!=host::Status::Ok)return send(ResourceLimit);
+        file.handle=static_cast<uint32_t>(response.value);
+        std::vector<uint8_t> bytes;
+        if(r.command==0){cmif::append(bytes,7);return send(0,bytes);}
+        req={};req.op=host::Op::SeekFile;req.handle=file.handle;req.value=offset;
+        if(services_.call(req).status!=host::Status::Ok)return send(InvalidSize);
+        req={};req.op=host::Op::ReadFile;req.handle=file.handle;req.value=count;
+        response=services_.call(req);
+        if(response.status!=host::Status::Ok)return send(ResourceLimit);
+        cmif::append(bytes,static_cast<uint32_t>(response.bytes.size()));
+        bytes.insert(bytes.end(),response.bytes.begin(),response.bytes.end());
+        while(bytes.size()%4)bytes.push_back(0);
+        return send(0,bytes);
+    }
     uint64_t nextEvent_=1;
     uint32_t next_=1;
     uint32_t add(Handle h){
@@ -88,6 +159,13 @@ public:
     Dispatch dispatch(uint16_t svc,Thread& thread){
         auto& x=thread.regs.x;
         switch(svc){
+            case 0x1f:{
+                std::array<char,4> name{};
+                if(!memory_.read(x[1],name.data(),name.size())){x[0]=InvalidAddress;x[1]=0;return Dispatch::Handled;}
+                if(name!=std::array<char,4>{'s','m',':','\0'})return Dispatch::Unsupported;
+                if(handles_.size()>=64){x[0]=ResourceLimit;x[1]=0;return Dispatch::Handled;}
+                x[1]=newSession(ServiceKind::Manager);x[0]=0;return Dispatch::Handled;
+            }
             case 0x01:{
                 uint32_t status=memory_.resize(x[1]);x[0]=status;x[1]=status?0:GuestMemory::Base;return Dispatch::Handled;
             }
@@ -154,6 +232,7 @@ public:
                     if(services_.call(request).status!=host::Status::Ok)throw std::runtime_error("Fixture service close failed");
                 }
                 auto kind=it->second.kind;uint64_t object=it->second.object;
+                if(kind==Handle::Kind::IpcSession)sessions_.erase(it->first);
                 handles_.erase(it);
                 if(kind==Handle::Kind::ReadableEvent||kind==Handle::Kind::WritableEvent){
                     bool retained=false;
@@ -164,7 +243,9 @@ public:
             }
             case 0x21:{
                 auto it=handles_.find(static_cast<uint32_t>(x[0]));
-                if(it==handles_.end()||it->second.kind!=Handle::Kind::Service){x[0]=InvalidHandle;return Dispatch::Handled;}
+                if(it==handles_.end()){x[0]=InvalidHandle;return Dispatch::Handled;}
+                if(it->second.kind==Handle::Kind::IpcSession)return serviceCall(it->first,thread);
+                if(it->second.kind!=Handle::Kind::Service){x[0]=InvalidHandle;return Dispatch::Handled;}
                 inspectIpc(thread.local);
                 // No fabricated success or kernel error for unimplemented service dispatch.
                 return Dispatch::IpcNotImplemented;
@@ -204,6 +285,38 @@ inline void runKernelTests(){
     x[1]=0;k.dispatch(1,t);require(x[0]==0&&!k.memory().read(addr,&out,1),"Heap release");
     x[1]=GuestMemory::HeapStep;k.dispatch(1,t);require(x[0]==0&&k.memory().read(addr,&out,1)&&out==0,"Heap zero after regrow");
 }
+inline void runIpcTests(){
+    auto require=[](bool ok,const char* msg){if(!ok)throw std::runtime_error(msg);};
+    KernelFixture k;Thread t(101);auto& x=t.regs.x;
+    x[1]=GuestMemory::HeapStep;k.dispatch(1,t);
+    const char port[]="sm:";require(k.memory().write(GuestMemory::Base,port,sizeof(port)),"Port name");
+    x[1]=GuestMemory::Base;require(k.dispatch(0x1f,t)==Dispatch::Handled&&x[0]==0,"Connect named port");
+    auto manager=static_cast<uint32_t>(x[1]);
+    auto call=[&](uint32_t h,uint32_t cmd,const std::vector<uint8_t>& args=std::vector<uint8_t>{},bool pid=false){
+        cmif::request(t.local,cmd,args,pid);x[0]=h;return k.dispatch(0x21,t);
+    };
+    std::vector<uint8_t> name={'d','s','2',':','f','s',0,0};
+    require(call(manager,1,name)==Dispatch::Handled&&t.local.word(16)==cmif::OutMagic&&t.local.word(24)==result(21,2),"Registration gate");
+    require(call(manager,0,std::vector<uint8_t>(8),true)==Dispatch::Handled&&t.local.word(24)==0,"SM register fixture");
+    auto missing=name;missing[4]='z';
+    require(call(manager,1,missing)==Dispatch::Handled&&t.local.word(24)==result(21,7),"Unknown service");
+    require(call(manager,1,name)==Dispatch::Handled&&t.local.word(4)==0x80000008u&&t.local.word(8)==32&&t.local.word(24)==0,"Moved service handle");
+    auto fs=t.local.word(12);require(fs!=0&&fs!=manager,"Session identity");
+    require(call(fs,0)==Dispatch::Handled&&t.local.word(32)==7,"Fixture file size");
+    std::vector<uint8_t> args;cmif::append(args,0);cmif::append(args,7);
+    require(call(fs,1,args)==Dispatch::Handled&&t.local.word(32)==7&&t.local.word(36)==0x2d325344&&t.local.word(40)==0x000a534f,"Fixture file read");
+    require(call(fs,99)==Dispatch::IpcNotImplemented&&x[0]==fs&&t.local.word(16)==cmif::InMagic,"Unsupported command unchanged");
+    cmif::request(t.local,0);t.local.putWord(4,1);x[0]=fs;
+    require(k.dispatch(0x21,t)==Dispatch::IpcMalformed&&x[0]==fs,"Malformed packet");
+    name={'d','s','2',':','s','y','s',0};
+    require(call(manager,1,name)==Dispatch::Handled&&t.local.word(24)==0,"System session");
+    auto sys=t.local.word(12);require(call(sys,0)==Dispatch::Handled&&t.local.word(32)==1,"System fixture version");
+    x[0]=manager;k.dispatch(0x16,t);require(x[0]==0,"Manager close");
+    require(call(fs,0)==Dispatch::Handled&&t.local.word(32)==7,"Independent service session");
+    x[0]=fs;k.dispatch(0x16,t);require(x[0]==0,"FS close");
+    x[0]=fs;require(k.dispatch(0x21,t)==Dispatch::Handled&&x[0]==InvalidHandle,"Stale session");
+    x[0]=sys;k.dispatch(0x16,t);require(x[0]==0,"System close");
+}
 inline std::string runTests(){
     auto require=[](bool ok,const char* msg){if(!ok)throw std::runtime_error(msg);};
     require(InvalidHandle==0xe401&&ticksFromNs(1000000000)==19200000,"Result/tick encoding");
@@ -224,7 +337,7 @@ inline std::string runTests(){
     a.regs.x[0]=99;require(kernel.dispatch(0xffff,a)==Dispatch::Unsupported&&a.regs.x[0]==99,"Unknown SVC");
     bool rejected=false;a.local.putWord(4,0x3ff);try{inspectIpc(a.local);}catch(const std::runtime_error&){rejected=true;}
     require(rejected,"IPC length rejection");
-    runKernelTests();
-    return "HORIZON KERNEL FIXTURE: PASS\nAArch64 register model: PASS\n0x200-byte thread-local regions: PASS\nGetSystemTick / GetThreadId / CloseHandle: PASS\nInvalidHandle 0xE401: PASS\nFixture service handle and bounded HIPC header: PASS\nSendSyncRequest service dispatch: NOT IMPLEMENTED\nHeap / page permissions / QueryMemory: PASS\nEvent pair / signal / reset / zero-timeout wait: PASS\nBlocking wait and unknown calls explicitly unsupported\nNo guest instructions executed; no host TLS registers changed.";
+    runKernelTests();runIpcTests();
+    return "HORIZON IPC / KERNEL FIXTURE: PASS\nAArch64 register model: PASS\n0x200-byte thread-local regions: PASS\nGetSystemTick / GetThreadId / CloseHandle: PASS\nInvalidHandle 0xE401: PASS\nFixture service handle and bounded HIPC header: PASS\nConnectToNamedPort / SM registration / GetServiceHandle: PASS\nCMIF requests, replies and moved handles: PASS\nRead-only file and system fixture sessions: PASS\nReal Nintendo service protocols: NOT IMPLEMENTED\nHeap / page permissions / QueryMemory: PASS\nEvent pair / signal / reset / zero-timeout wait: PASS\nBlocking wait and unknown calls explicitly unsupported\nNo guest instructions executed; no host TLS registers changed.";
 }
 }

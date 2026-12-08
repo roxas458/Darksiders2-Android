@@ -17,6 +17,7 @@ Milestone history and conditional next steps:
 - 0.13.6 Constructor planning and trusted module lifecycle fixture.
 - 0.13.7 Horizon ABI fixture dispatcher, thread-region model and read-only SVC inventory.
 - 0.13.8 Bounded guest heap and event polling model, extended fixture SVCs.
+- 0.13.9 HIPC/CMIF framing, SM fixture registry and read-only service sessions.
 - Before main menu: verify real game data, implement guest dynamic linking, Horizon ABI and graphics translation, and validate original entry point.
 - 0.14.0 Main Menu Integration only after game boot; otherwise prioritize the outstanding guest compatibility blockers.
 - 0.15.0 Native Gameplay.
