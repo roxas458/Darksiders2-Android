@@ -37,10 +37,10 @@ public final class ModuleActivity extends Activity {
             v.setPadding(b.left+20,b.top+20,b.right+20,b.bottom+20);return insets;
         });
         TextView title=new TextView(this);title.setTextColor(Color.WHITE);title.setTextSize(24);
-        title.setText("MODULE LAB — 0.13.3");root.addView(title);
+        title.setText("MODULE LAB — 0.13.4");root.addView(title);
         status=new TextView(this);status.setTextColor(Color.WHITE);status.setTextIsSelectable(true);
         status.setText("Select one accessible NSO module or run the synthetic fixture.\nOnly built-in execution fixture can run. Imported code remains data-only.");root.addView(status);
-        select=button(root,"Select NSO module",this::pick);
+        select=button(root,"Select NSO module (native staging)",this::pick);
         fixture=button(root,"Run synthetic loader test",()->load(null));
         execution=button(root,"Run trusted ARM64 execution test",this::executeFixture);
         services=button(root,"Run host OS service tests",this::testServices);
@@ -128,7 +128,7 @@ public final class ModuleActivity extends Activity {
                 NsoLoader.Image image=NsoLoader.load(data,imageBudget);
                 if(uri==null && (image.bytes[0]!=1 || image.bytes[15]!=16 || image.bytes[4096]!=42 || image.bytes[8192]!=7 || image.bytes[8194]!=0))
                     throw new IOException("Synthetic fixture mismatch");
-                result=(uri==null?"Synthetic test PASS\n":"")+image.summary()+"\n"+ModMetadata.inspect(image).summary()+"\n"+ElfLinkAnalysis.inspect("selected module",image)+"\nImage released after inspection.";
+                result=(uri==null?"Synthetic test PASS\n":"")+image.summary()+"\n"+ModMetadata.inspect(image).summary()+"\n"+ElfLinkAnalysis.inspect("selected module",image)+"\n\n"+NativeNsoBridge.inspect(image)+"\nImage released after inspection.";
             }catch(Exception e){result="Load rejected: "+e.getMessage();}
             catch(OutOfMemoryError e){result="Load rejected: memory allocation failed";}
             final String message=result;

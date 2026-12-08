@@ -20,7 +20,7 @@ final class BootPreflight {
     }
     private final ContentResolver resolver;
     private final Uri tree;
-    private final StringBuilder log=new StringBuilder("GAME BOOT PREFLIGHT — 0.13.3\n");
+    private final StringBuilder log=new StringBuilder("GAME BOOT PREFLIGHT — 0.13.4\n");
     private int visited=0;
     private final ModuleLayout layout=new ModuleLayout();
     private final List<ElfLinkAnalysis.Module> linkModules=new ArrayList<>();
@@ -80,6 +80,7 @@ final class BootPreflight {
             linkModules.add(link);line("    "+link.summary());
         }catch(InterruptedIOException interrupted){throw interrupted;}
         catch(IOException|RuntimeException failure){line("    ELF64 analysis unavailable: "+failure.getMessage());}
+        line("    "+NativeNsoBridge.inspect(image));
         return new BootGraph.Module(e.name,meta.soname,meta.needed,parsed);
     }
     private boolean inspectRomfs(Entry root)throws IOException{
@@ -141,7 +142,7 @@ final class BootPreflight {
             line("  "+layout.summary());
             line("  Symbol table coverage: "+linkModules.size()+"/"+modules.size());
             line("  "+LinkCandidates.analyze(linkModules).summary());
-            line("  Actual guest binding and relocations: NOT IMPLEMENTED");
+            line("  Native relative-only diagnostic copies are discarded; full guest binding NOT IMPLEMENTED");
             line("04 — RomFS read probe");
             boolean resource=rom!=null&&inspectRomfs(rom);
             line("  Readable nonempty resource: "+resource+" (not a mounted filesystem)");

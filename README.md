@@ -2,6 +2,10 @@
 
 Unofficial Android compatibility research project for Darksiders II: Deathinitive Edition.
 
+## 0.13.4 — Native NSO Integration (non-executable)
+
+Connects staged NSO segments to a bounded JNI native mapping with guard pages, host page-size handling, byte-for-byte transfer verification and BSS zero checks. The analyzed RELA RELATIVE and standard RELR entries can be applied to the temporary non-executable native image using its actual mapped base, with range/duplicate validation. All mapped pages are sealed read-only and unmapped. No guest symbol-dependent relocation, initializers, executable permissions or original game execution. Shared host pages are reported, not treated as executable segment permission compatibility. Device and game inputs remain unverified.
+
 ## 0.13.3 — Native Module Mapping
 
 Adds a native mapping class for fixed trusted fixtures, with OS page-size awareness, guard pages, separate text/constants/data and zero initialization. Two built-in AArch64 modules are staged in real independent mappings, linked via a native import pointer and relative constant pointer, sealed RX/R/RW and called. The SDK fixture initializer writes 123; the expected cross-module result is 42 twice. Host CI checks mapping lifecycle and bounds without executing fixture bytes. Android execution is unverified. Imported NSO files remain data-only; no generic guest mapping/linking or game boot.

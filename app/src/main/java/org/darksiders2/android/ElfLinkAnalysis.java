@@ -24,7 +24,7 @@ final class ElfLinkAnalysis {
         final String name; final List<Symbol> symbols; final List<Reloc> relocs;
         final SortedMap<Integer,Integer> types; final int unsupported,invalid;
         final boolean relr,versioned,init;
-        int relrTargets=0; String initSummary="not inspected";
+        int relrTargets=0; List<Reloc> relativeRecords=Collections.emptyList(); String initSummary="not inspected";
         Module(String name,List<Symbol> symbols,List<Reloc> relocs,SortedMap<Integer,Integer> types,int unsupported,int invalid,boolean relr,boolean versioned,boolean init){
             this.name=name;this.symbols=Collections.unmodifiableList(symbols);this.relocs=Collections.unmodifiableList(relocs);
             this.types=Collections.unmodifiableSortedMap(types);this.unsupported=unsupported;this.invalid=invalid;
@@ -146,6 +146,8 @@ final class ElfLinkAnalysis {
         long relrSize=tag(t,35,0),relrAddr=tag(t,36,-1);
         require(relrSize>=0&&relrSize%8==0&&relrSize/8<=RelrTable.LIMIT,"RELR size budget");
         int relrTargets=0;
+        List<Reloc> relativeRecords=new ArrayList<>();
+        for(Reloc r:records)if(r.type==1027)relativeRecords.add(r);
         if(relrSize>0){
             require(tag(t,37,-1)==8&&backed(m,relrAddr,relrSize),"RELR table bounds/entry size");
             long[] words=new long[(int)(relrSize/8)];
@@ -155,6 +157,7 @@ final class ElfLinkAnalysis {
             for(long p:decoded){
                 long addend=b.getLong((int)p);
                 if(addend<0||addend>=m.bytes.length)invalid++;
+                relativeRecords.add(new Reloc(p,addend,0,1027));
             }
         }
         long initAddr=tag(t,12,0),initArray=tag(t,25,-1),initSize=tag(t,27,0);
@@ -166,6 +169,7 @@ final class ElfLinkAnalysis {
             t.containsKey(0x6ffffff0L)||t.containsKey(0x6ffffffcL)||t.containsKey(0x6ffffffeL),
             t.containsKey(12L)||t.containsKey(25L)||t.containsKey(32L));
         result.relrTargets=relrTargets;
+        result.relativeRecords=Collections.unmodifiableList(relativeRecords);
         result.initSummary=(initValid?"DT_INIT/DT_INIT_ARRAY bounds plausible":"invalid initializer metadata")+"; array bytes: "+initSize+"; not called";
         return result;
     }

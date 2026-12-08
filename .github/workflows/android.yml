@@ -48,6 +48,10 @@ jobs:
         run: |
           c++ -std=c++17 -Wall -Wextra -Werror app/src/test/native/native_module_mapping_test.cpp -o /tmp/ds2-mapping-test
           /tmp/ds2-mapping-test
+      - name: Native NSO data mapping test
+        run: |
+          c++ -std=c++17 -Wall -Wextra -Werror app/src/test/native/native_nso_image_test.cpp -o /tmp/ds2-nso-mapping-test
+          /tmp/ds2-nso-mapping-test
       - name: Build debug APK
         run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
       - name: Verify native library and shaders in APK
@@ -59,6 +63,6 @@ jobs:
           grep -Fx 'assets/shaders/demo.frag.spv' apk-files.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Darksiders2-Android-0.13.3-debug
+          name: Darksiders2-Android-0.13.4-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
