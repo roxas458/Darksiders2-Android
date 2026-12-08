@@ -20,7 +20,7 @@ final class BootPreflight {
     }
     private final ContentResolver resolver;
     private final Uri tree;
-    private final StringBuilder log=new StringBuilder("GAME BOOT PREFLIGHT — 0.13.10\n");
+    private final StringBuilder log=new StringBuilder("GAME BOOT PREFLIGHT — 0.14.0-alpha.1\n");
     private int visited=0;
     private final List<NativeLinkPlan.Unit> nativeUnits=new ArrayList<>();
     private long retainedBytes=0;
@@ -123,7 +123,7 @@ final class BootPreflight {
             line("  RomFS directory: "+(rom==null?"missing":"found"));
             line("02 — Module staging");
             List<BootGraph.Module> modules=new ArrayList<>();
-            boolean main=false,rtld=false;int rejected=0,candidates=0;
+            boolean main=false,rtld=false,bindingPassed=false,constructorsPlanned=false;int rejected=0,candidates=0;
             if(exe!=null){
                 for(Entry e:children(exe.id)){
                     cancelled();
@@ -156,8 +156,9 @@ final class BootPreflight {
             line("  Native multi-module data binding:");
             if(!nativeBudgetExceeded&&rejected==0&&nativeUnits.size()==modules.size()&&!nativeUnits.isEmpty()){
                 try{
-                    line(NativeLinkBridge.run(nativeUnits));
-                    try{line(InitializationPlan.build(nativeUnits,NativeLinkPlan.build(nativeUnits),graph).summary());}
+                    String binding=NativeLinkBridge.run(nativeUnits);line(binding);
+                    bindingPassed=binding.contains("NATIVE DATA LINK: PASS\n");
+                    if(bindingPassed)try{line(InitializationPlan.build(nativeUnits,NativeLinkPlan.build(nativeUnits),graph).summary());constructorsPlanned=true;}
                     catch(IOException e){line("Constructor plan rejected: "+e.getMessage());}
                 }
                 catch(Exception|LinkageError e){line("  Link plan rejected: "+e.getMessage());}
@@ -168,14 +169,15 @@ final class BootPreflight {
             String resourceReport=rom==null?"ROMFS IPC PROBE: directory missing":inspectRomfs(rom);
             line(resourceReport);
             boolean resource=resourceReport.startsWith("ROMFS IPC PROBE: PASS");
-            line("05 — Data preflight: "+(main&&rtld&&resource&&rejected==0&&graph.complete()?"candidate checks passed":"incomplete or rejected"));
+            line("05 — Data preflight: "+(main&&rtld&&resource&&rejected==0&&graph.complete()&&bindingPassed&&constructorsPlanned?"candidate checks passed":"incomplete or rejected"));
         }catch(InterruptedIOException e){line("Cancelled");}
         catch(OutOfMemoryError e){line("Preflight failed: memory budget exhausted");}
         catch(Exception e){line("Preflight stopped: "+e.getClass().getSimpleName()+": "+e.getMessage());}
-        line("06 — Guest dynamic linker: BLOCKED");
+        line("06 — Guest dynamic linker: BLOCKED (temporary data linking is not execution)");
         line("07 — Horizon guest SVC interception / real IPC services / scheduler / TLS: BLOCKED (IPC and kernel fixtures only)");
         line("08 — NVN/Maxwell translation: BLOCKED");
         line("09 — Original game entry point: NOT CALLED");
+        line("10 — Original main menu: NOT REACHED");
         line("Game identity/version: unverified");
         line("Original game launch: BLOCKED");
         return log.toString();

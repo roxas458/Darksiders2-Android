@@ -2,6 +2,10 @@
 
 Unofficial Android compatibility research project for Darksiders II: Deathinitive Edition.
 
+## 0.14.0-alpha.1 — Main Menu Integration preview (menu not reached)
+
+Adds a unified host readiness and game data preflight screen, stronger gating of data preflight on successful temporary native binding and constructor planning, and a tiny instruction-level AArch64 interpreter for built-in fixtures that routes decoded SVC instructions into the Horizon model. This is a preparatory alpha, not original menu integration. No original executable or rendering backend is connected. Original Play remains disabled.
+
 ## 0.13.10 — Horizon Filesystem Compatibility (read-only diagnostic)
 
 Adds a SAF-backed RomFS resource adapter, a project-local ds2:rom IPC service with file/directory sessions, 64-bit sizes and offsets, seek, sequential reads, directory snapshots and a restricted single A/B map-alias descriptor. Boot preflight probes a selected nonempty file through native IPC and verifies guest buffer bytes against direct SAF reads. No real fsp-srv, raw RomFS archive parsing, writes or guest execution. Android provider compatibility remains unverified.

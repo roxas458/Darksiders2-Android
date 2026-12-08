@@ -1,6 +1,7 @@
 #include <jni.h>
 #include "runtime_checks.h"
 #include "host_services.h"
+#include "guest_cpu_fixture.h"
 #include "audio_pcm.h"
 #include "input_state.h"
 #include <array>
@@ -30,6 +31,8 @@ ds2::Check run(int phase){
             case 1:return {true,ds2::host::runServiceTests()};
             case 2:return ds2::checkGraphics();
             case 3:return mediaInput();
+            case 4:return {true,ds2::horizon::runTests()};
+            case 5:return {true,ds2::horizon::runCpuFixture()};
             default:return {false,"Unknown runtime phase"};
         }
     }catch(const std::exception& e){return {false,e.what()};}

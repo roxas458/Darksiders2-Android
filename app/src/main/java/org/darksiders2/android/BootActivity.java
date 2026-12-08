@@ -18,7 +18,7 @@ public final class BootActivity extends Activity {
     private Future<?> current;
     private int generation;
     private TextView status;
-    private Button start,cancel,share;
+    private Button start,integrated,cancel,share;
     private AtomicFile log;
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
@@ -29,11 +29,12 @@ public final class BootActivity extends Activity {
             android.graphics.Insets b=insets.getInsets(WindowInsets.Type.systemBars());
             v.setPadding(b.left+20,b.top+20,b.right+20,b.bottom+20);return insets;
         });
-        TextView title=new TextView(this);title.setTextColor(Color.WHITE);title.setTextSize(24);title.setText("GAME BOOT PREFLIGHT — 0.13.10");root.addView(title);
+        TextView title=new TextView(this);title.setTextColor(Color.WHITE);title.setTextSize(24);title.setText("MAIN MENU READINESS — 0.14.0-alpha.1");root.addView(title);
         status=new TextView(this);status.setTextColor(Color.WHITE);status.setTextIsSelectable(true);
         status.setText("Choose a parent folder containing accessible exefs and romfs directories in the launcher.\nThis check does not execute game code.");
         root.addView(status);
-        start=button(root,"Run game boot preflight",this::run);
+        integrated=button(root,"Run integrated readiness checks",()->run(true));
+        start=button(root,"Run game data preflight only",()->run(false));
         cancel=button(root,"Cancel / discard",this::cancel);
         share=button(root,"Share displayed log",this::share);
         button(root,"Show previous log",this::previous);
@@ -41,17 +42,34 @@ public final class BootActivity extends Activity {
         scroll.addView(root);setContentView(scroll);busy(false);
     }
     private Button button(LinearLayout root,String text,Runnable action){Button b=new Button(this);b.setText(text);b.setOnClickListener(v->action.run());root.addView(b);return b;}
-    private void busy(boolean b){start.setEnabled(!b);cancel.setEnabled(b);share.setEnabled(!b);}
-    private void run(){
+    private void busy(boolean b){start.setEnabled(!b);integrated.setEnabled(!b);cancel.setEnabled(b);share.setEnabled(!b);}
+    private void run(boolean all){
         String s=getSharedPreferences("game_data",MODE_PRIVATE).getString("tree",null);
-        if(s==null){status.setText("Select game data folder first.");return;}
-        Uri folder=Uri.parse(s);boolean allowed=false;
+        if(s==null&&!all){status.setText("Select game data folder first.");return;}
+        Uri folder=s==null?null:Uri.parse(s);boolean allowed=false;
         for(UriPermission permission:getContentResolver().getPersistedUriPermissions())
-            if(permission.isReadPermission()&&folder.equals(permission.getUri()))allowed=true;
-        if(!allowed){status.setText("Read permission missing. Select the folder again.");return;}
+            if(permission.isReadPermission()&&folder!=null&&folder.equals(permission.getUri()))allowed=true;
+        if(!allowed&&!all){status.setText("Read permission missing. Select the folder again.");return;}
+        final boolean canRead=allowed;
         final int token=++generation;busy(true);status.setText("Running read-only boot preflight...");
         current=worker.submit(()->{
-            String result=new BootPreflight(getContentResolver(),folder).run();
+            String prefix="";
+            if(all){
+                LaunchReadiness readiness=new LaunchReadiness();
+                boolean loaded=true;
+                try{System.loadLibrary("ds2runtime");}catch(LinkageError e){loaded=false;readiness.unavailable(e.toString());}
+                if(loaded)for(int i=0;i<LaunchReadiness.FIXTURES.length;i++){
+                    if(Thread.currentThread().isInterrupted())return;
+                    final String progress=readiness.summary()+"\nRunning "+LaunchReadiness.FIXTURES[i]+"...";
+                    runOnUiThread(()->{if(token==generation&&!isDestroyed())status.setText(progress);});
+                    try{readiness.record(i,RuntimeActivity.nativePhase(i));}
+                    catch(RuntimeException|LinkageError e){readiness.record(i,new String[]{"FAIL",e.toString()});}
+                }
+                prefix=readiness.summary()+"\n";
+            }
+            if(Thread.currentThread().isInterrupted())return;
+            String data=canRead?new BootPreflight(getContentResolver(),folder).run():"Game data preflight: SKIPPED (select accessible ExeFS/RomFS)\nOriginal game launch: BLOCKED";
+            final String result=prefix+data;
             runOnUiThread(()->{
                 if(token!=generation||isDestroyed())return;
                 status.setText(result);FileOutputStream stream=null;
