@@ -1,15 +1,16 @@
 # Roadmap
 
-0.1.0–0.7.0: Android foundation and isolated data, runtime, Vulkan, media, input and settings diagnostics. Game boot is not implemented.
+0.1.0–0.13.0: Android diagnostic foundation, NSO staging, trusted execution fixtures, host services, Vulkan resource checks, MOD0 metadata and read-only boot preflight. Original game execution remains blocked.
 
-Next milestones, subject to technical feasibility:
+Milestone history and conditional next steps:
 - 0.8.0 NSO Module Loader: validate and stage modules, test synthetic fixtures.
 - 0.9.0 Native Module Execution: demonstrate execution of an owned test module.
 - 0.10.0 Switch OS Compatibility: ABI and services.
 - 0.11.0 NVN Graphics Compatibility: evaluate graphics translation.
 - 0.12.0 Game Runtime Integration.
-- 0.13.0 Game Boot.
-- 0.14.0 Main Menu Integration.
+- 0.13.0 Game Boot preflight (not game execution).
+- Before main menu: verify real game data, implement guest dynamic linking, Horizon ABI and graphics translation, and validate original entry point.
+- 0.14.0 Main Menu Integration only after game boot; otherwise prioritize the outstanding guest compatibility blockers.
 - 0.15.0 Native Gameplay.
 - 0.16.0 Performance Optimization.
 - 0.17.0 Stability.

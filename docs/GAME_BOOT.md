@@ -1,0 +1,7 @@
+# Game boot preflight (0.13.0)
+
+Select a parent folder with already accessible exefs and romfs directories in the launcher. Open Game Boot Preflight and run. Scans immediate ExeFS children for NSO0 magic (up to 32 modules), stages each module independently with existing memory limits and checks optional segment hashes, reads MOD0 dynamic metadata, matches exact declared dependency names to filenames or SONAMEs, rejects ambiguous names, reports cycles and suggests an order only when the declared graph is complete. A candidate main/rtld filename is checked; this is a heuristic, not title verification. Some Switch modules do not declare dependencies explicitly, so this graph is not proof of actual linking or load order.
+
+RomFS test reads one nonempty resource via the existing Android SAF grant. No actual mount, archive extraction, file modification, authentication or resource parsing. Directory entry budget 20,000. Individual module file/image limits and device heap budgets still apply. The boot log is saved in app-private storage and can be manually shared; it can contain module names and error text. Cancel discards the result; blocking provider I/O may not stop immediately.
+
+All real guest execution stages remain blocked. No generic symbol resolution, relocations, Horizon SVC/IPC or NVN/Maxwell translation. No original code executes. CI tests graph ordering and failures; no original game data or Android device validation is included.

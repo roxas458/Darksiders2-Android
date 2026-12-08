@@ -2,6 +2,10 @@
 
 Unofficial Android compatibility research project for Darksiders II: Deathinitive Edition.
 
+## 0.13.0 — Game Boot (read-only preflight)
+
+Adds a boot preflight screen that discovers exefs/romfs under the selected folder, stages individual bounded NSO candidates, reads MOD0 metadata, matches declared dependencies by filename/SONAME, detects missing or ambiguous dependencies and cycles, and probes a readable RomFS resource through SAF. Saves a local boot log. No guest dynamic linker, real RomFS mount, SVC/IPC, NVN translation or game entry invocation. Game launch remains blocked; passing preflight is not game boot.
+
 ## 0.12.0 — Game Runtime Integration (diagnostic coordinator)
 
 Adds a runtime manager that sequences NSO staging, trusted ARM64 execution, host services, Vulkan resource checks and a native input/PCM fixture. Native check functions are shared with the existing module lab. Fresh read-only game folder preflight reports plausible NSO headers, and selected module inspection now reads MOD0 dynamic metadata (DT_NEEDED/SONAME and relocation sizes). These are diagnostic results, not a linked guest runtime. Original game execution remains blocked even when every fixture passes.
