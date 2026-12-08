@@ -2,19 +2,19 @@
 
 Unofficial Android compatibility research project for Darksiders II: Deathinitive Edition.
 
-## 0.1.0 — Project Foundation
+## 0.2.0 — Game Data Integration
 
-This is a diagnostic Android app, not a playable port. It builds an arm64-v8a C++ JNI library and probes the system Vulkan loader. It does not execute game code, render game graphics, or include proprietary files.
+Diagnostic Android app, not a playable port. Android 13+, ARM64, JNI and Vulkan loader probe. The system folder picker grants read-only access to user-owned files. The app scans names, sizes and headers, optionally computes SHA-256 over full files, and saves an inventory locally. No files are copied or uploaded.
 
-Target: Android 13+, ARM64. The prospective approach is an ARM64 platform compatibility layer for legally obtained game data, subject to technical feasibility and dependency licensing review. No external runtime is integrated yet.
+Choose a directory of already accessible, legally obtained game files. Container formats (NSP/XCI/NCA) are not supported. Platform detection is heuristic; identity and exact version are unverified. Hashes are an inventory baseline, not authenticity or completeness verification. No external runtime, proprietary file extraction, game execution or rendering is implemented.
 
 ## Build
 Install JDK 17, Gradle 8.9, Android SDK 35, NDK 27.2.12479018 and CMake 3.22.1.
-Run `gradle :app:assembleDebug`.
+Run `gradle :app:testDebugUnitTest :app:assembleDebug`.
 APK: `app/build/outputs/apk/debug/app-debug.apk`.
-GitHub Actions also builds and uploads the debug APK.
+GitHub Actions runs tests and uploads the debug APK.
 
 ## Device test
-Install the APK on an ARM64 Android device. The home screen reports the JNI runtime ABI and Vulkan loader API version (if available). Loader version alone does not establish GPU compatibility.
+Install on an ARM64 Android device. Select a folder, scan, optionally hash, restart and verify the saved report. Forget the folder to revoke the app's persisted read permission and delete its local report.
 
-No game assets, keys or proprietary executables are distributed. This repository is not affiliated with the game rights holders. Dependency licensing and runtime feasibility remain to be verified before integration.
+No proprietary assets or keys are distributed. Dependency licensing and runtime feasibility remain to be verified.
