@@ -35,6 +35,7 @@ public final class MediaActivity extends Activity {
     private Button toneButton, chooseButton, playButton;
     private Uri selected;
     private volatile float volume=0.25f;
+    private AppSettings settings;
     private Thread audioThread;
     private AtomicBoolean stopAudio;
     private boolean libraryReady, active, videoLoading;
@@ -42,6 +43,7 @@ public final class MediaActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        settings=new AppSettings(this);volume=settings.volume()/100f;
         manager=getSystemService(AudioManager.class);
         focus=new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
             .setAudioAttributes(ATTRS).setWillPauseWhenDucked(true)
@@ -58,14 +60,15 @@ public final class MediaActivity extends Activity {
         });
         status=new TextView(this);
         status.setTextColor(Color.WHITE);
-        status.setText("0.5.0 | Audio & Cinematics\nMedia diagnostics — no game codecs");
+        status.setText("0.7.0 | Audio & Cinematics\nMedia diagnostics — no game codecs");
         root.addView(status);
         SeekBar gain=new SeekBar(this);
-        gain.setMax(100); gain.setProgress(25);
+        gain.setMax(100); gain.setProgress(settings.volume());
         gain.setContentDescription("Test volume");
         gain.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             @Override public void onProgressChanged(SeekBar s,int progress,boolean user) {
                 volume=progress/100f;
+                if(user)settings.volume(progress);
                 if(prepared!=null) {
                     try { prepared.setVolume(volume,volume); } catch(IllegalStateException ignored) {}
                 }

@@ -1,9 +1,19 @@
 # Roadmap
 
-- 0.1.0: ARM64 JNI foundation, loader diagnostics and APK CI.
-- 0.2.0: User-owned data directory import and validation, without redistributing game files.
-- 0.3.0: Evaluate compatible ARM64 runtime, executable format and platform ABI; prove a minimal legal test program runs before claiming game boot.
-- 0.4.0: Graphics compatibility research and Vulkan validation.
-- Later: audio, input, saves, performance, real device validation.
+0.1.0–0.7.0: Android foundation and isolated data, runtime, Vulkan, media, input and settings diagnostics. Game boot is not implemented.
 
-Milestone versions indicate development scope, not percentage completion. Game boot and playability are unproven.
+Next milestones, subject to technical feasibility:
+- 0.8.0 NSO Module Loader: validate and stage modules, test synthetic fixtures.
+- 0.9.0 Native Module Execution: demonstrate execution of an owned test module.
+- 0.10.0 Switch OS Compatibility: ABI and services.
+- 0.11.0 NVN Graphics Compatibility: evaluate graphics translation.
+- 0.12.0 Game Runtime Integration.
+- 0.13.0 Game Boot.
+- 0.14.0 Main Menu Integration.
+- 0.15.0 Native Gameplay.
+- 0.16.0 Performance Optimization.
+- 0.17.0 Stability.
+- 0.18.0 Release Candidate.
+- 1.0.0 Android Release only after actual game and device validation.
+
+Milestone versions indicate scope, not percentage completion. External runtime licensing and access to legally obtained game data must be resolved. No guaranteed playable release.

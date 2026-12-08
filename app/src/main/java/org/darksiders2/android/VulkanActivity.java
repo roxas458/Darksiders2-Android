@@ -27,9 +27,11 @@ public final class VulkanActivity extends Activity implements SurfaceHolder.Call
     private boolean resumed;
     private boolean surfaceReady;
     private boolean libraryReady;
+    private AppSettings settings;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        settings=new AppSettings(this);
         LinearLayout layout=new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setBackgroundColor(Color.rgb(20,20,24));
@@ -53,6 +55,14 @@ public final class VulkanActivity extends Activity implements SurfaceHolder.Call
         try { System.loadLibrary("ds2runtime"); libraryReady=true; }
         catch(LinkageError e) { status.setText("Native graphics unavailable: "+e.getMessage()); }
         view.getHolder().addCallback(this);
+        view.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+            if(r-l==or-ol && b-t==ob-ot)return;
+            int w=r-l,h=b-t,scale=settings.scale();
+            if(w>0 && h>0){
+                if(scale==100)view.getHolder().setSizeFromLayout();
+                else view.getHolder().setFixedSize(ConfigValues.scaledDimension(w,scale),ConfigValues.scaledDimension(h,scale));
+            }
+        });
     }
 
     private void update(int token,String message) {
@@ -65,17 +75,20 @@ public final class VulkanActivity extends Activity implements SurfaceHolder.Call
         final AtomicBoolean flag=new AtomicBoolean(false);
         stop=flag;
         final int token=++generation;
+        final int fps=settings.fps(), scale=settings.scale();
+        final long interval=ConfigValues.frameInterval(fps);
         status.setText("Creating Vulkan renderer...");
         thread=new Thread(()->{
             long handle=0;
             try {
                 handle=createRenderer(surface,getAssets());
                 if(handle==0) throw new IllegalStateException("Renderer returned no handle");
-                String info=rendererInfo(handle);
+                String info=rendererInfo(handle)+"\nRequested scale: "+scale+"% | Frame cap: "+(fps==0?"Display sync":fps+" FPS");
                 long start=System.nanoTime();
                 long count=0;
                 long last=0;
                 while(!flag.get()) {
+                    long frameStart=System.nanoTime();
                     int result=drawFrame(handle,(System.nanoTime()-start)/1_000_000_000f);
                     if(result<0) {
                         update(token,info+"\nPresentation ended: VkResult "+result+"\nReopen or resize test.");
@@ -86,6 +99,10 @@ public final class VulkanActivity extends Activity implements SurfaceHolder.Call
                     if(count==1 || count-last>=60) {
                         update(token,info+"\nPresented frames: "+count+"\nSynthetic geometry only");
                         last=count;
+                    }
+                    if(interval>0 && !flag.get()) {
+                        long remaining=interval-(System.nanoTime()-frameStart);
+                        if(remaining>0) java.util.concurrent.locks.LockSupport.parkNanos(remaining);
                     }
                 }
             } catch(RuntimeException | LinkageError e) {

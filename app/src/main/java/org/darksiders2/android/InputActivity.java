@@ -1,7 +1,6 @@
 package org.darksiders2.android;
 
 import android.app.Activity;
-import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -31,7 +30,7 @@ public final class InputActivity extends Activity implements InputManager.InputD
     private float sensitivity=1,opacity=.75f;
     private TextView status;
     private TouchView touch;
-    private SharedPreferences prefs;
+    private AppSettings settingsStore;
     private InputManager inputManager;
     private static class Pad {
         float mx,my,lx,ly;
@@ -39,9 +38,9 @@ public final class InputActivity extends Activity implements InputManager.InputD
     }
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        prefs=getSharedPreferences("input_settings",MODE_PRIVATE);
-        sensitivity=InputMath.clamp(prefs.getFloat("sensitivity",1),.5f,2);
-        opacity=InputMath.clamp(prefs.getFloat("opacity",.75f),.25f,1);
+        settingsStore=new AppSettings(this);
+        sensitivity=settingsStore.sensitivity();
+        opacity=settingsStore.opacity();
         try { System.loadLibrary("ds2runtime"); ready=true; }
         catch(LinkageError e) { ready=false; }
         LinearLayout root=new LinearLayout(this);
@@ -57,10 +56,10 @@ public final class InputActivity extends Activity implements InputManager.InputD
         LinearLayout settings=new LinearLayout(this);
         settings.setOrientation(LinearLayout.HORIZONTAL);
         settings.addView(setting("Sensitivity",Math.round((sensitivity-.5f)*100),150,p->{
-            sensitivity=.5f+p/100f; prefs.edit().putFloat("sensitivity",sensitivity).apply(); send();
+            sensitivity=.5f+p/100f; settingsStore.sensitivity(sensitivity); send();
         }),new LinearLayout.LayoutParams(0,-2,1));
         settings.addView(setting("Opacity",Math.round((opacity-.25f)*100),75,p->{
-            opacity=.25f+p/100f; prefs.edit().putFloat("opacity",opacity).apply(); if(touch!=null) touch.invalidate();
+            opacity=.25f+p/100f; settingsStore.opacity(opacity); if(touch!=null) touch.invalidate();
         }),new LinearLayout.LayoutParams(0,-2,1));
         Button back=new Button(this);back.setText("Back");back.setOnClickListener(v->finish());
         settings.addView(back);root.addView(settings);
@@ -97,7 +96,7 @@ public final class InputActivity extends Activity implements InputManager.InputD
             long seq=publishInput(mx,my,lx,ly,buttons);
             float[] v=readInput();
             if(v==null||v.length!=5) throw new IllegalStateException("Missing native snapshot");
-            status.setText(String.format(Locale.ROOT,"0.6.0 | Native input #%d | Move %.2f %.2f | Look %.2f %.2f | Buttons %03X",
+            status.setText(String.format(Locale.ROOT,"0.7.0 | Native input #%d | Move %.2f %.2f | Look %.2f %.2f | Buttons %03X",
                 seq,v[0],v[1],v[2],v[3],(int)v[4]));
         } catch(LinkageError|RuntimeException e){ready=false;status.setText("Native input failed: "+e.getMessage());}
     }

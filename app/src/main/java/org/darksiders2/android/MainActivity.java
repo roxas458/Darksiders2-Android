@@ -25,7 +25,7 @@ public final class MainActivity extends Activity {
     private static native String probeNative();
     private static native String runRuntimeSelfTest();
     private static final int PICK_TREE = 21;
-    private TextView status, dataStatus;
+    private TextView status, dataStatus, configuration;
     private Button pick, scan, hash, cancel, forget;
     private SharedPreferences prefs;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -52,12 +52,19 @@ public final class MainActivity extends Activity {
             return insets;
         });
         TextView title = label(root,"DARKSIDERS II\nANDROID");
-        title.setTextSize(28);
-        label(root,"0.6.0 | Mobile Touch Controls\nDiagnostic build — gameplay unavailable");
+        title.setTextSize(34);
+        title.setTextColor(Color.rgb(220,198,150));
+        label(root,"0.7.0 | Interface & Settings");
+        label(root,"GAME LAUNCH — unavailable: original runtime not integrated");
+        Button play=new Button(this);play.setText("Play Darksiders II (not available)");play.setEnabled(false);root.addView(play);
+        button(root,"Settings",()->startActivity(new Intent(this,SettingsActivity.class)));
+        configuration=label(root,new AppSettings(this).summary());
+        label(root,"DEVICE DIAGNOSTICS");
         status = label(root,"");
         status.setTextIsSelectable(true);
         button(root,"Run compatibility check",this::refresh);
         button(root,"Run native runtime self-test",this::runtimeTest);
+        button(root,"Share diagnostic summary",this::shareDiagnostics);
         button(root,"Open Vulkan graphics test",() -> startActivity(new Intent(this,VulkanActivity.class)));
         button(root,"Open audio & cinematic tests",() -> startActivity(new Intent(this,MediaActivity.class)));
         button(root,"Open mobile controls test",() -> startActivity(new Intent(this,InputActivity.class)));
@@ -103,6 +110,17 @@ public final class MainActivity extends Activity {
         } catch (LinkageError e) {
             status.setText("Runtime unavailable: "+e.getMessage());
         }
+    }
+    @Override protected void onResume() {
+        super.onResume();
+        if(configuration!=null) configuration.setText(new AppSettings(this).summary());
+    }
+    private void shareDiagnostics() {
+        String data="0.7.0 — Diagnostic report\n"+status.getText()+"\n"+new AppSettings(this).summary()
+            +"\n"+dataStatus.getText()+"\nOriginal game launch unavailable";
+        Intent share=new Intent(Intent.ACTION_SEND);
+        share.setType("text/plain");share.putExtra(Intent.EXTRA_TEXT,data);
+        startActivity(Intent.createChooser(share,"Share diagnostics"));
     }
     private void pickFolder() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);

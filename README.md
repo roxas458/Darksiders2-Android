@@ -2,6 +2,10 @@
 
 Unofficial Android compatibility research project for Darksiders II: Deathinitive Edition.
 
+## 0.7.0 — Interface & Settings
+
+Adds a unified launcher/settings screen, persisted FPS cap (30/60/display sync), requested Vulkan surface scale (50/75/100%), media volume and touch settings. Preferences apply to the existing diagnostics; game launch is explicitly disabled. Shareable diagnostic summary excludes raw game-file paths. Device behavior remains unverified.
+
 ## 0.6.0 — Mobile Touch Controls
 
 Adds a landscape input diagnostic with independent virtual movement/look sticks, pointer-ID multitouch tracking, twelve digital controls, physical Android gamepad axes/buttons, persisted sensitivity and opacity, and a synchronized C++ input snapshot via JNI. Input is reset on cancellation, focus loss, pause and device removal. The original game's input API is not integrated; device testing remains necessary.
