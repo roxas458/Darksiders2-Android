@@ -21,6 +21,7 @@ Milestone history and conditional next steps:
 - 0.13.10 SAF RomFS adapter, project-local file/directory sessions and A/B-buffer probe.
 - Before main menu: verify real game data, implement guest dynamic linking, Horizon ABI and graphics translation, and validate original entry point.
 - 0.14.0-alpha.1 Main Menu Integration preview: integrated readiness and instruction-level fixture; original menu not reached.
+- 0.14.0-alpha.2 Separate Unicorn host CPU backend evaluation with bounded real-NSO text-start probe; Android backend not integrated.
 - 0.14.0 Main Menu Integration: original game boot, original first menu frame and input response verified on Android. Do not mark complete based on fixtures.
 - 0.15.0 Native Gameplay.
 - 0.16.0 Performance Optimization.

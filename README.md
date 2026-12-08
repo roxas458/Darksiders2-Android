@@ -2,6 +2,10 @@
 
 Unofficial Android compatibility research project for Darksiders II: Deathinitive Edition.
 
+## 0.14.0-alpha.2 — Main Menu Integration: host CPU backend evaluation
+
+A separate developer-only Python tool uses Unicorn 2.1.4 AArch64 emulation to probe the text start of one already accessible NSO, map validated segments and a synthetic stack, and stop on SVC, return sentinel, CPU/memory error or strict execution budget. No guest syscall is forwarded, no relocations applied, no menu rendered. The APK remains diagnostic; Unicorn is not linked or redistributed in it. The standalone host workflow tests a synthetic NSO and publishes JSON. See docs/HOST_CPU_BACKEND.md.
+
 ## 0.14.0-alpha.1 — Main Menu Integration preview (menu not reached)
 
 Adds a unified host readiness and game data preflight screen, stronger gating of data preflight on successful temporary native binding and constructor planning, and a tiny instruction-level AArch64 interpreter for built-in fixtures that routes decoded SVC instructions into the Horizon model. This is a preparatory alpha, not original menu integration. No original executable or rendering backend is connected. Original Play remains disabled.

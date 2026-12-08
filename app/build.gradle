@@ -7,8 +7,8 @@ android {
         applicationId 'org.darksiders2.android'
         minSdk 33
         targetSdk 35
-        versionCode 24
-        versionName '0.14.0-alpha.1'
+        versionCode 25
+        versionName '0.14.0-alpha.2'
         ndk { abiFilters 'arm64-v8a' }
         externalNativeBuild {
             cmake { cppFlags '-std=c++17 -Wall -Wextra' }

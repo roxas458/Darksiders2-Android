@@ -20,7 +20,7 @@ final class BootPreflight {
     }
     private final ContentResolver resolver;
     private final Uri tree;
-    private final StringBuilder log=new StringBuilder("GAME BOOT PREFLIGHT — 0.14.0-alpha.1\n");
+    private final StringBuilder log=new StringBuilder("GAME BOOT PREFLIGHT — 0.14.0-alpha.2\n");
     private int visited=0;
     private final List<NativeLinkPlan.Unit> nativeUnits=new ArrayList<>();
     private long retainedBytes=0;

@@ -32,7 +32,7 @@ public final class RuntimeActivity extends Activity {
             android.graphics.Insets b=insets.getInsets(WindowInsets.Type.systemBars());
             v.setPadding(b.left+20,b.top+20,b.right+20,b.bottom+20);return insets;
         });
-        TextView title=new TextView(this);title.setTextColor(Color.WHITE);title.setTextSize(25);title.setText("RUNTIME MANAGER — 0.14.0-alpha.1");root.addView(title);
+        TextView title=new TextView(this);title.setTextColor(Color.WHITE);title.setTextSize(25);title.setText("RUNTIME MANAGER — 0.14.0-alpha.2");root.addView(title);
         status=new TextView(this);status.setTextColor(Color.WHITE);status.setTextIsSelectable(true);
         status.setText("Original game launch is blocked.\nRun trusted fixtures or scan the selected game folder. No imported code is executed.");root.addView(status);
         suite=button(root,"Run integrated fixture suite",this::runSuite);

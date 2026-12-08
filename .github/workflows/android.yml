@@ -91,6 +91,6 @@ jobs:
           grep -Fx 'assets/shaders/demo.frag.spv' apk-files.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Darksiders2-Android-0.14.0-alpha.1-debug
+          name: Darksiders2-Android-0.14.0-alpha.2-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
