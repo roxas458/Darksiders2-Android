@@ -1,5 +1,8 @@
 #pragma once
 #include "host_services.h"
+#include "guest_memory.h"
+#include <memory>
+#include <limits>
 #include <array>
 #include <cstdint>
 #include <cstring>
@@ -58,17 +61,21 @@ inline uint64_t ticksFromNs(uint64_t ns){
     return (ns/1000000000ULL)*19200000ULL+
         ((ns%1000000000ULL)*19200000ULL)/1000000000ULL;
 }
-enum class Dispatch { Handled, Unsupported, IpcNotImplemented };
+enum class Dispatch { Handled, Unsupported, IpcNotImplemented, WaitNotImplemented };
 class KernelFixture {
-    struct Handle { enum class Kind{Thread,Service};Kind kind;uint64_t object; };
+    struct Handle { enum class Kind{Thread,Service,ReadableEvent,WritableEvent};Kind kind;uint64_t object; };
     host::Services services_;
     std::unordered_map<uint32_t,Handle> handles_;
+    std::unordered_map<uint64_t,bool> events_;
+    GuestMemory memory_;
+    uint64_t nextEvent_=1;
     uint32_t next_=1;
     uint32_t add(Handle h){
         if(handles_.size()>=64||next_==0||next_>=CurrentThread)throw std::runtime_error("Fixture handle limit");
         uint32_t id=next_++;handles_.emplace(id,h);return id;
     }
 public:
+    GuestMemory& memory(){return memory_;}
     uint32_t registerThread(uint64_t threadId){return add({Handle::Kind::Thread,threadId});}
     uint32_t openFixtureService(const std::string& name){
         if(handles_.size()>=64)throw std::runtime_error("Fixture handle limit");
@@ -81,6 +88,52 @@ public:
     Dispatch dispatch(uint16_t svc,Thread& thread){
         auto& x=thread.regs.x;
         switch(svc){
+            case 0x01:{
+                uint32_t status=memory_.resize(x[1]);x[0]=status;x[1]=status?0:GuestMemory::Base;return Dispatch::Handled;
+            }
+            case 0x02:{
+                x[0]=memory_.protect(x[0],x[1],static_cast<uint32_t>(x[2]));return Dispatch::Handled;
+            }
+            case 0x06:{
+                x[0]=memory_.queryTo(x[0],x[2])?0:InvalidAddress;x[1]=0;return Dispatch::Handled;
+            }
+            case 0x45:{
+                if(handles_.size()>62){x[0]=ResourceLimit;x[1]=x[2]=0;return Dispatch::Handled;}
+                uint64_t id=nextEvent_++;events_.emplace(id,false);
+                uint32_t writable=0;
+                try{writable=add({Handle::Kind::WritableEvent,id});x[2]=add({Handle::Kind::ReadableEvent,id});}
+                catch(...){if(writable)handles_.erase(writable);events_.erase(id);throw;}
+                x[1]=writable;x[0]=0;return Dispatch::Handled;
+            }
+            case 0x11:case 0x12:case 0x17:{
+                auto it=handles_.find(static_cast<uint32_t>(x[0]));
+                if(it==handles_.end()){x[0]=InvalidHandle;return Dispatch::Handled;}
+                auto kind=it->second.kind;
+                bool allowed=svc==0x11?kind==Handle::Kind::WritableEvent:
+                    svc==0x17?kind==Handle::Kind::ReadableEvent:
+                    (kind==Handle::Kind::ReadableEvent||kind==Handle::Kind::WritableEvent);
+                if(!allowed){x[0]=InvalidHandle;return Dispatch::Handled;}
+                auto& signal=events_.at(it->second.object);
+                if(svc==0x17&&!signal){x[0]=InvalidState;return Dispatch::Handled;}
+                signal=svc==0x11;x[0]=0;return Dispatch::Handled;
+            }
+            case 0x18:{
+                // WaitSynchronization: bounded event-only polling; no blocking scheduler.
+                uint32_t count=static_cast<uint32_t>(x[2]);
+                if(!count||count>64){x[0]=InvalidSize;return Dispatch::Handled;}
+                std::array<uint8_t,256> raw{};
+                if(!memory_.read(x[1],raw.data(),count*4)){x[0]=InvalidAddress;return Dispatch::Handled;}
+                int first=-1;
+                for(uint32_t i=0;i<count;i++){
+                    uint32_t h=0;for(size_t j=0;j<4;j++)h|=uint32_t(raw[4*i+j])<<(8*j);
+                    auto it=handles_.find(h);
+                    if(it==handles_.end()||it->second.kind!=Handle::Kind::ReadableEvent){x[0]=InvalidHandle;return Dispatch::Handled;}
+                    if(first<0&&events_.at(it->second.object))first=static_cast<int>(i);
+                }
+                if(first>=0){x[0]=0;x[1]=static_cast<uint32_t>(first);return Dispatch::Handled;}
+                if(x[3]==0){x[0]=0xea01;return Dispatch::Handled;}
+                return Dispatch::WaitNotImplemented;
+            }
             case 0x1e:{
                 auto d=std::chrono::steady_clock::now().time_since_epoch();
                 x[0]=ticksFromNs(static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(d).count()));
@@ -100,7 +153,14 @@ public:
                     host::Request request{};request.op=host::Op::Close;request.handle=static_cast<uint32_t>(it->second.object);
                     if(services_.call(request).status!=host::Status::Ok)throw std::runtime_error("Fixture service close failed");
                 }
-                handles_.erase(it);x[0]=0;return Dispatch::Handled;
+                auto kind=it->second.kind;uint64_t object=it->second.object;
+                handles_.erase(it);
+                if(kind==Handle::Kind::ReadableEvent||kind==Handle::Kind::WritableEvent){
+                    bool retained=false;
+                    for(auto& h:handles_)if(h.second.object==object&&(h.second.kind==Handle::Kind::ReadableEvent||h.second.kind==Handle::Kind::WritableEvent)){retained=true;break;}
+                    if(!retained)events_.erase(object);
+                }
+                x[0]=0;return Dispatch::Handled;
             }
             case 0x21:{
                 auto it=handles_.find(static_cast<uint32_t>(x[0]));
@@ -113,6 +173,37 @@ public:
         }
     }
 };
+inline void runKernelTests(){
+    auto require=[](bool ok,const char* msg){if(!ok)throw std::runtime_error(msg);};
+    KernelFixture k;Thread t(1);auto& x=t.regs.x;
+    x[1]=GuestMemory::HeapStep;k.dispatch(1,t);require(x[0]==0&&x[1]==GuestMemory::Base,"Heap allocation");
+    auto addr=GuestMemory::Base;
+    uint8_t sample=91,out=0;
+    require(k.memory().write(addr,&sample,1)&&k.memory().read(addr,&out,1)&&out==91,"Guest memory access");
+    x[0]=addr;x[1]=4096;x[2]=1;k.dispatch(2,t);
+    require(x[0]==0&&!k.memory().write(addr,&sample,1)&&k.memory().read(addr,&out,1),"Read-only permission");
+    x[0]=addr+4096;x[2]=addr;k.dispatch(6,t);
+    uint8_t info[40]{};require(x[0]==0&&k.memory().read(addr+4096,info,40)&&info[16]==5&&info[24]==1,"Memory query");
+    x[0]=addr;x[1]=4096;x[2]=4;k.dispatch(2,t);require(x[0]==InvalidPermission,"Reject executable permission");
+    x[1]=1;k.dispatch(1,t);require(x[0]==InvalidSize,"Heap alignment");
+    k.dispatch(0x45,t);uint32_t wr=static_cast<uint32_t>(x[1]),rd=static_cast<uint32_t>(x[2]);
+    require(x[0]==0&&wr!=rd,"Event pair");
+    uint8_t handles[4];for(size_t i=0;i<4;i++)handles[i]=static_cast<uint8_t>(rd>>(8*i));
+    require(k.memory().write(addr+4096,handles,4),"Guest handle list");
+    auto poll=[&](uint64_t timeout){x[1]=addr+4096;x[2]=1;x[3]=timeout;return k.dispatch(0x18,t);};
+    poll(0);require(x[0]==0xea01,"Unsignaled timeout");
+    require(poll(100)==Dispatch::WaitNotImplemented,"Blocking wait unsupported");
+    x[0]=rd;k.dispatch(0x11,t);require(x[0]==InvalidHandle,"Wrong event endpoint");
+    x[0]=wr;k.dispatch(0x11,t);require(x[0]==0,"Signal event");
+    poll(0);require(x[0]==0&&x[1]==0,"Wait signaled event");
+    x[0]=rd;k.dispatch(0x17,t);require(x[0]==0,"Reset signal");
+    poll(0);require(x[0]==0xea01,"Reset poll");
+    x[0]=wr;k.dispatch(0x16,t);require(x[0]==0,"Close writable endpoint");
+    x[0]=rd;k.dispatch(0x16,t);require(x[0]==0,"Close readable endpoint");
+    poll(0);require(x[0]==InvalidHandle,"Stale event");
+    x[1]=0;k.dispatch(1,t);require(x[0]==0&&!k.memory().read(addr,&out,1),"Heap release");
+    x[1]=GuestMemory::HeapStep;k.dispatch(1,t);require(x[0]==0&&k.memory().read(addr,&out,1)&&out==0,"Heap zero after regrow");
+}
 inline std::string runTests(){
     auto require=[](bool ok,const char* msg){if(!ok)throw std::runtime_error(msg);};
     require(InvalidHandle==0xe401&&ticksFromNs(1000000000)==19200000,"Result/tick encoding");
@@ -133,6 +224,7 @@ inline std::string runTests(){
     a.regs.x[0]=99;require(kernel.dispatch(0xffff,a)==Dispatch::Unsupported&&a.regs.x[0]==99,"Unknown SVC");
     bool rejected=false;a.local.putWord(4,0x3ff);try{inspectIpc(a.local);}catch(const std::runtime_error&){rejected=true;}
     require(rejected,"IPC length rejection");
-    return "HORIZON ABI FIXTURE: PASS\nAArch64 register model: PASS\n0x200-byte thread-local regions: PASS\nGetSystemTick / GetThreadId / CloseHandle: PASS\nInvalidHandle 0xE401: PASS\nFixture service handle and bounded HIPC header: PASS\nSendSyncRequest service dispatch: NOT IMPLEMENTED\nUnknown calls explicitly unsupported\nNo guest instructions executed; no host TLS registers changed.";
+    runKernelTests();
+    return "HORIZON KERNEL FIXTURE: PASS\nAArch64 register model: PASS\n0x200-byte thread-local regions: PASS\nGetSystemTick / GetThreadId / CloseHandle: PASS\nInvalidHandle 0xE401: PASS\nFixture service handle and bounded HIPC header: PASS\nSendSyncRequest service dispatch: NOT IMPLEMENTED\nHeap / page permissions / QueryMemory: PASS\nEvent pair / signal / reset / zero-timeout wait: PASS\nBlocking wait and unknown calls explicitly unsupported\nNo guest instructions executed; no host TLS registers changed.";
 }
 }

@@ -20,7 +20,7 @@ final class BootPreflight {
     }
     private final ContentResolver resolver;
     private final Uri tree;
-    private final StringBuilder log=new StringBuilder("GAME BOOT PREFLIGHT — 0.13.7\n");
+    private final StringBuilder log=new StringBuilder("GAME BOOT PREFLIGHT — 0.13.8\n");
     private int visited=0;
     private final List<NativeLinkPlan.Unit> nativeUnits=new ArrayList<>();
     private long retainedBytes=0;
@@ -169,7 +169,7 @@ final class BootPreflight {
         catch(OutOfMemoryError e){line("Preflight failed: memory budget exhausted");}
         catch(Exception e){line("Preflight stopped: "+e.getClass().getSimpleName()+": "+e.getMessage());}
         line("06 — Guest dynamic linker: BLOCKED");
-        line("07 — Horizon guest SVC interception / IPC dispatch / TLS ABI: BLOCKED (fixture model only)");
+        line("07 — Horizon guest SVC interception / IPC / scheduler / TLS: BLOCKED (kernel fixture only)");
         line("08 — NVN/Maxwell translation: BLOCKED");
         line("09 — Original game entry point: NOT CALLED");
         line("Game identity/version: unverified");

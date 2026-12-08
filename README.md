@@ -2,6 +2,10 @@
 
 Unofficial Android compatibility research project for Darksiders II: Deathinitive Edition.
 
+## 0.13.8 — Horizon Kernel Compatibility (fixture model)
+
+Adds an 8 MiB bounded guest heap model, 4 KiB page permissions, memory queries and paired event handles. The fixture dispatcher models SetHeapSize, SetMemoryPermission, QueryMemory, CreateEvent, SignalEvent, ClearEvent, ResetSignal and event-only WaitSynchronization polling. No executable guest memory, blocking scheduler or actual guest SVC interception. Host and Android fixture tests use simulated guest addresses, not raw host pointers.
+
 ## 0.13.7 — Horizon ABI Integration (fixture foundation)
 
 Adds an aligned SVC encoding inventory for staged NSO text, a modeled AArch64 register context and isolated 0x200-byte thread-local regions. A limited fixture dispatcher models GetSystemTick, GetThreadId and CloseHandle using documented register conventions, a 19.2 MHz derived clock and InvalidHandle results. Fixture service handles connect to the existing host registry; SendSyncRequest validates a descriptor-free HIPC header only and explicitly remains unimplemented. No guest SVC interception, CPU TLS switching, real IPC services or original execution.
