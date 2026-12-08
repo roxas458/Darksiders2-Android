@@ -2,6 +2,10 @@
 
 Unofficial Android compatibility research project for Darksiders II: Deathinitive Edition.
 
+## 0.4.0 — Vulkan Rendering
+
+Adds a separate native Vulkan graphics diagnostic: physical GPU selection, Android surface, FIFO swapchain, GLSL-to-SPIR-V shaders, graphics pipeline and rotating synthetic triangle. This is not a game renderer. No NVN translation, textures, depth buffers or game code integration. Device execution and performance are unverified.
+
 ## 0.3.0 — Native ARM64 Runtime
 
 Adds read-only NSO header inspection and an NDK-compiled ARM64 self-test: anonymous memory allocation, RW-to-R protection, a versioned host callback and compiled test entry. No imported module is mapped or executed. No Switch OS ABI or graphics translation is implemented. The self-test must run on a real ARM64 Android device; build success alone does not establish runtime success.
@@ -10,7 +14,7 @@ Adds read-only NSO header inspection and an NDK-compiled ARM64 self-test: anonym
 
 Diagnostic Android app, not a playable port. Android 13+, ARM64, JNI and Vulkan loader probe. The system folder picker grants read-only access to user-owned files. The app scans names, sizes and headers, optionally computes SHA-256 over full files, and saves an inventory locally. No files are copied or uploaded.
 
-Choose a directory of already accessible, legally obtained game files. Container formats (NSP/XCI/NCA) are not supported. Platform detection is heuristic; identity and exact version are unverified. Hashes are an inventory baseline, not authenticity or completeness verification. No external runtime, proprietary file extraction, game execution or rendering is implemented.
+Choose a directory of already accessible, legally obtained game files. Container formats (NSP/XCI/NCA) are not supported. Platform detection is heuristic; identity and exact version are unverified. Hashes are an inventory baseline, not authenticity or completeness verification. No external runtime, proprietary file extraction, game execution or game rendering is implemented.
 
 ## Build
 Install JDK 17, Gradle 8.9, Android SDK 35, NDK 27.2.12479018 and CMake 3.22.1.

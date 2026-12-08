@@ -53,11 +53,12 @@ public final class MainActivity extends Activity {
         });
         TextView title = label(root,"DARKSIDERS II\nANDROID");
         title.setTextSize(28);
-        label(root,"0.3.0 | Native ARM64 Runtime\nDiagnostic build — gameplay unavailable");
+        label(root,"0.4.0 | Vulkan Rendering\nDiagnostic build — gameplay unavailable");
         status = label(root,"");
         status.setTextIsSelectable(true);
         button(root,"Run compatibility check",this::refresh);
         button(root,"Run native runtime self-test",this::runtimeTest);
+        button(root,"Open Vulkan graphics test",() -> startActivity(new Intent(this,VulkanActivity.class)));
         label(root,"GAME DATA");
         dataStatus = label(root,"");
         dataStatus.setTextIsSelectable(true);
