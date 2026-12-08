@@ -11,6 +11,7 @@ Milestone history and conditional next steps:
 - 0.13.0 Game Boot preflight (not game execution).
 - 0.13.1 ELF64 symbol/RELA analysis and synthetic relocations (not a guest linker).
 - 0.13.2 Standard RELR analysis, simulated module layout and two-module relocation fixture.
+- 0.13.3 Real native mappings and cross-module calls for fixed original ARM64 fixtures.
 - Before main menu: verify real game data, implement guest dynamic linking, Horizon ABI and graphics translation, and validate original entry point.
 - 0.14.0 Main Menu Integration only after game boot; otherwise prioritize the outstanding guest compatibility blockers.
 - 0.15.0 Native Gameplay.

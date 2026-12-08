@@ -1,0 +1,7 @@
+# 0.13.3 Native Module Mapping
+
+Module Lab -> Run native two-module mapping test. Each fixed trusted module has five host pages: inaccessible guard, text, constants, data, inaccessible guard. mmap reserves PROT_NONE; the three middle pages become RW for staging. Seal flushes the instruction cache and switches text to RX and constants to R, retaining data RW. No RWX. The host page size is queried, not assumed to be 4 KiB. RAII unmaps the reservation at scope exit, including failure.
+
+The SDK fixture has an original ARM64 addition function and initializer. The initializer receives its own writable context and writes 123. The main fixture is the earlier original assembly caller. It receives the SDK function address in a fixed import slot and a native pointer to its own constant 37; argument 5 yields 42, checked twice. These are fixed fixture pointers, not generic guest ELF relocations. No selected file or external code is passed to the executable mapping path.
+
+CI compiles the APK and runs a host lifecycle test checking real mappings, initialization, bounds, alignment, sealing, distinct mappings and address patching without executing arbitrary bytes. Device test is still required: run the fixture twice and verify PASS, 123 and 42/42. Android executable-memory policy may reject the mapping. Native faults are not sandboxed or caught. Actual NSO mapping, generic relocations/imports, TLS, Horizon services, NVN and original game boot remain unsupported.

@@ -2,6 +2,10 @@
 
 Unofficial Android compatibility research project for Darksiders II: Deathinitive Edition.
 
+## 0.13.3 — Native Module Mapping
+
+Adds a native mapping class for fixed trusted fixtures, with OS page-size awareness, guard pages, separate text/constants/data and zero initialization. Two built-in AArch64 modules are staged in real independent mappings, linked via a native import pointer and relative constant pointer, sealed RX/R/RW and called. The SDK fixture initializer writes 123; the expected cross-module result is 42 twice. Host CI checks mapping lifecycle and bounds without executing fixture bytes. Android execution is unverified. Imported NSO files remain data-only; no generic guest mapping/linking or game boot.
+
 ## 0.13.2 — Advanced Module Relocation
 
 Adds standard ELF64 RELR direct/bitmap decoding and read-only target validation, a simulated page-aligned address plan, DT_INIT/DT_INIT_ARRAY bounds diagnostics, and a two-module synthetic relocation fixture with strong/weak matching and transactional data-only GOT/RELA/RELR writes. Imported NSO bytes remain unchanged and non-executable. No actual guest mapping, symbol scope/version semantics, initialization or game execution.

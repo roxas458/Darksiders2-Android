@@ -20,7 +20,7 @@ final class BootPreflight {
     }
     private final ContentResolver resolver;
     private final Uri tree;
-    private final StringBuilder log=new StringBuilder("GAME BOOT PREFLIGHT — 0.13.2\n");
+    private final StringBuilder log=new StringBuilder("GAME BOOT PREFLIGHT — 0.13.3\n");
     private int visited=0;
     private final ModuleLayout layout=new ModuleLayout();
     private final List<ElfLinkAnalysis.Module> linkModules=new ArrayList<>();
