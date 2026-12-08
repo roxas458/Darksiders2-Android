@@ -15,6 +15,7 @@ Milestone history and conditional next steps:
 - 0.13.4 JNI NSO staging in real non-executable mappings and relative-only relocation diagnostics.
 - 0.13.5 Multi-module native data binding, bounded symbol registry and relocation validation.
 - 0.13.6 Constructor planning and trusted module lifecycle fixture.
+- 0.13.7 Horizon ABI fixture dispatcher, thread-region model and read-only SVC inventory.
 - Before main menu: verify real game data, implement guest dynamic linking, Horizon ABI and graphics translation, and validate original entry point.
 - 0.14.0 Main Menu Integration only after game boot; otherwise prioritize the outstanding guest compatibility blockers.
 - 0.15.0 Native Gameplay.

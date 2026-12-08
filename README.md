@@ -2,6 +2,10 @@
 
 Unofficial Android compatibility research project for Darksiders II: Deathinitive Edition.
 
+## 0.13.7 — Horizon ABI Integration (fixture foundation)
+
+Adds an aligned SVC encoding inventory for staged NSO text, a modeled AArch64 register context and isolated 0x200-byte thread-local regions. A limited fixture dispatcher models GetSystemTick, GetThreadId and CloseHandle using documented register conventions, a 19.2 MHz derived clock and InvalidHandle results. Fixture service handles connect to the existing host registry; SendSyncRequest validates a descriptor-free HIPC header only and explicitly remains unimplemented. No guest SVC interception, CPU TLS switching, real IPC services or original execution.
+
 ## 0.13.6 — Native Module Initialization
 
 Adds a read-only constructor plan using DT_INIT and relocated DT_INIT_ARRAY candidates, dependency ordering, code-range checks and bounded arrays. A separate trusted ARM64 fixture tests dependency-first initialization, ordered callbacks, once-only behavior, reverse cleanup and host TLS isolation. No original constructor invocation or guest TLS ABI. Imported NSO images remain non-executable; game boot is blocked.
