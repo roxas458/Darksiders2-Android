@@ -40,6 +40,10 @@ jobs:
         run: |
           c++ -std=c++17 -Wall -Wextra -Werror -pthread app/src/test/native/host_services_test.cpp app/src/main/cpp/host_services.cpp -o /tmp/ds2-host-services-test
           /tmp/ds2-host-services-test
+      - name: Graphics command plan unit test
+        run: |
+          c++ -std=c++17 -Wall -Wextra -Werror app/src/test/native/graphics_plan_test.cpp -o /tmp/ds2-graphics-test
+          /tmp/ds2-graphics-test
       - name: Build debug APK
         run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
       - name: Verify native library and shaders in APK
@@ -51,6 +55,6 @@ jobs:
           grep -Fx 'assets/shaders/demo.frag.spv' apk-files.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Darksiders2-Android-0.10.0-debug
+          name: Darksiders2-Android-0.11.0-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

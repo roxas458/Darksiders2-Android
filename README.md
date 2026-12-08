@@ -2,6 +2,10 @@
 
 Unofficial Android compatibility research project for Darksiders II: Deathinitive Edition.
 
+## 0.11.0 — NVN Graphics Compatibility (Vulkan resource foundation)
+
+Adds a bounded internal graphics command plan and offscreen Vulkan fixture: RGBA8 texture and color-target images, staging buffers, memory allocation/binding, image layout transitions, upload/clear/copy/readback with byte-for-byte verification. CI tests command-plan validation; actual GPU execution requires a device. No NVN ABI, Maxwell shader translation, guest texture layouts, guest command stream decoding or original game graphics are implemented.
+
 ## 0.10.0 — Nintendo Switch OS Compatibility (host foundation)
 
 Adds a C++ host-service dispatcher and fixture tests for service handles, bounded memory buffers, a synthetic read-only filesystem, host threads, thread-local values, monotonic time, manual-reset events and POSIX-to-project error mapping. The Android Module Lab can run the same suite as CI. This is a project-local ABI, not a Horizon kernel or IPC implementation; no SVC interception, guest TLS layout, actual RomFS mount or original game execution.

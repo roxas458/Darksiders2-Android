@@ -1,0 +1,7 @@
+# 0.11.0 — Vulkan resource foundation
+
+Module Lab -> Run GPU resource & transfer test. Creates a separate offscreen Vulkan device and two 4x4 RGBA8 images, one sampled-capable texture and one color-attachment-capable target, plus upload/readback buffers. Allocates compatible memory and binds resources. The fixed internal command plan is validated before recording Vulkan transfer operations. Upload 64 bytes, clear target, copy full texture into target, transfer to host-visible buffer, wait for a fence and compare every byte. The clear is overwritten by the copy and not independently verified. The target image view is created, but no render pass or shader is used in this fixture; the existing triangle demo remains separate.
+
+This is not NVN translation. The command enum is project-local, not an NVN packet representation. No imported game textures/shaders, swizzling, descriptors, pipeline state translation, shader IR, real guest GPU memory allocator, compressed formats or GPU command decoding. A compatible device must provide coherent host-visible and device-local memory types. Fence wait is bounded to five seconds, but cleanup calls deviceWaitIdle and may block if the driver stalls. No GPU runtime test in CI.
+
+CI validates image budgets, formats, unsupported commands, initialization order and readback termination. Device test: run GPU resource & transfer test and check actual PASS with 64 bytes verified, then reopen Vulkan graphics test.
