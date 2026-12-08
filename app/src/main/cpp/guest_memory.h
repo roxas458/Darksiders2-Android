@@ -43,6 +43,8 @@ public:
         std::fill(permissions_.begin()+first,permissions_.begin()+first+count,static_cast<uint8_t>(perm));
         return 0;
     }
+    bool readable(uint64_t addr,size_t size) const{return accessible(addr,size,1);}
+    bool writable(uint64_t addr,size_t size) const{return accessible(addr,size,2);}
     bool read(uint64_t addr,void* out,size_t size) const{
         if(!accessible(addr,size,1)||(!out&&size))return false;
         if(size)std::copy_n(data_.data()+addr-Base,size,static_cast<uint8_t*>(out));

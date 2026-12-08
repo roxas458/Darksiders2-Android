@@ -72,6 +72,10 @@ jobs:
         run: |
           c++ -std=c++17 -Wall -Wextra -Werror -pthread app/src/test/native/cmif_fixture_test.cpp app/src/main/cpp/host_services.cpp -o /tmp/ds2-cmif-test
           /tmp/ds2-cmif-test
+      - name: RomFS IPC probe test
+        run: |
+          c++ -std=c++17 -Wall -Wextra -Werror -pthread app/src/test/native/romfs_probe_test.cpp app/src/main/cpp/host_services.cpp -o /tmp/ds2-romfs-test
+          /tmp/ds2-romfs-test
       - name: Build debug APK
         run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
       - name: Verify native library and shaders in APK
@@ -83,6 +87,6 @@ jobs:
           grep -Fx 'assets/shaders/demo.frag.spv' apk-files.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Darksiders2-Android-0.13.9-debug
+          name: Darksiders2-Android-0.13.10-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

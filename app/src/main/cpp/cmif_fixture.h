@@ -11,6 +11,7 @@ constexpr uint32_t InMagic=0x49434653,OutMagic=0x4f434653;
 struct Request {
     uint32_t command=0,version=0,token=0;
     bool pid=false;
+    struct Buffer {uint32_t address=0,size=0;bool receive=false,present=false;} buffer;
     std::vector<uint8_t> payload;
 };
 inline uint32_t word(const std::vector<uint8_t>& bytes,size_t off){
@@ -23,11 +24,19 @@ inline void append(std::vector<uint8_t>& out,uint32_t v){
 inline size_t align16(size_t n){return (n+15)&~size_t(15);}
 template<class Region> Request parse(const Region& local){
     uint32_t h0=local.word(0),h1=local.word(4);
-    if(h0!=4||(h1&~0x800003ffu))throw std::runtime_error("Unsupported HIPC request type/descriptors");
+    if((h0&0xffffu)!=4||(h1&~0x800003ffu))throw std::runtime_error("Unsupported HIPC request type/descriptors");
     Request r;size_t raw=8;
     if(h1&0x80000000u){
         if(local.word(8)!=1)throw std::runtime_error("Only PID special header supported");
         r.pid=true;raw=20;
+    }
+    uint32_t descriptorBits=h0>>16;
+    if(descriptorBits!=0){
+        if(r.pid||(descriptorBits!=0x10&&descriptorBits!=0x100))throw std::runtime_error("Unsupported HIPC descriptors");
+        // Restricted map-alias descriptor: low 32-bit address and size, all high/attribute bits zero.
+        if(local.word(raw+8)!=0)throw std::runtime_error("Unsupported map-alias high bits/attributes");
+        r.buffer={local.word(raw+4),local.word(raw),descriptorBits==0x100,true};raw+=12;
+        if(!r.buffer.size||r.buffer.size>65536)throw std::runtime_error("Map-alias size budget");
     }
     const size_t len=4u*(h1&0x3ffu),start=align16(raw);
     if(len<32||len>256-raw||start+16>raw+len)throw std::runtime_error("Invalid CMIF raw length");
@@ -61,6 +70,15 @@ template<class Region> void request(Region& local,uint32_t command,const std::ve
     if(pid)local.putWord(8,1);
     local.putWord(start,InMagic);local.putWord(start+8,command);
     std::copy(payload.begin(),payload.end(),local.bytes.begin()+start+16);
+}
+template<class Region> void requestMap(Region& local,uint32_t command,const std::vector<uint8_t>& payload,uint32_t address,uint32_t size,bool receive){
+    if(payload.size()%4||payload.size()>192||!size||size>65536)throw std::runtime_error("Fixture buffer budget");
+    std::fill_n(local.bytes.begin(),256,0);
+    local.putWord(0,4u|(receive?(1u<<24):(1u<<20)));
+    local.putWord(4,static_cast<uint32_t>((32+payload.size())/4));
+    local.putWord(8,size);local.putWord(12,address);local.putWord(16,0);
+    local.putWord(32,InMagic);local.putWord(40,command);
+    std::copy(payload.begin(),payload.end(),local.bytes.begin()+48);
 }
 inline std::string serviceName(const std::vector<uint8_t>& bytes){
     if(bytes.size()!=8)return {};

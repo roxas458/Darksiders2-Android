@@ -20,7 +20,7 @@ final class BootPreflight {
     }
     private final ContentResolver resolver;
     private final Uri tree;
-    private final StringBuilder log=new StringBuilder("GAME BOOT PREFLIGHT — 0.13.9\n");
+    private final StringBuilder log=new StringBuilder("GAME BOOT PREFLIGHT — 0.13.10\n");
     private int visited=0;
     private final List<NativeLinkPlan.Unit> nativeUnits=new ArrayList<>();
     private long retainedBytes=0;
@@ -91,25 +91,28 @@ final class BootPreflight {
         line("    "+SvcInventory.scan(image).summary());
         return new BootGraph.Module(e.name,meta.soname,meta.needed,parsed);
     }
-    private boolean inspectRomfs(Entry root)throws IOException{
+    private String inspectRomfs(Entry root)throws IOException{
         // Test a single real file via SAF; do not mount or extract it.
         ArrayDeque<Entry> queue=new ArrayDeque<>();queue.add(root);
+        Map<String,String> paths=new HashMap<>();paths.put(root.id,"");
         Set<String> seen=new HashSet<>();
         while(!queue.isEmpty()){
             cancelled();
             Entry dir=queue.remove();
             if(!seen.add(dir.id))continue;
             for(Entry e:children(dir.id)){
-                if(e.directory)queue.add(e);
+                String path=paths.get(dir.id)+"/"+e.name;
+                if(path.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>1024)continue;
+                if(e.directory){if(!paths.containsKey(e.id)){paths.put(e.id,path);queue.add(e);}}
                 else if(e.size!=0){
                     Uri u=DocumentsContract.buildDocumentUriUsingTree(tree,e.id);
                     try(InputStream in=resolver.openInputStream(u)){
-                        if(in!=null&&in.read()!=-1)return true;
+                        if(in!=null&&in.read()!=-1)return new RomfsAccess(resolver,tree,root.id).probe(path);
                     }
                 }
             }
         }
-        return false;
+        return "ROMFS IPC PROBE: no readable nonempty resource";
     }
     String run(){
         try{
@@ -162,8 +165,9 @@ final class BootPreflight {
             nativeUnits.clear();retainedBytes=0;
             line("  Full guest linking and execution NOT IMPLEMENTED");
             line("04 — RomFS read probe");
-            boolean resource=rom!=null&&inspectRomfs(rom);
-            line("  Readable nonempty resource: "+resource+" (not a mounted filesystem)");
+            String resourceReport=rom==null?"ROMFS IPC PROBE: directory missing":inspectRomfs(rom);
+            line(resourceReport);
+            boolean resource=resourceReport.startsWith("ROMFS IPC PROBE: PASS");
             line("05 — Data preflight: "+(main&&rtld&&resource&&rejected==0&&graph.complete()?"candidate checks passed":"incomplete or rejected"));
         }catch(InterruptedIOException e){line("Cancelled");}
         catch(OutOfMemoryError e){line("Preflight failed: memory budget exhausted");}

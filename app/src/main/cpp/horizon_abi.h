@@ -2,6 +2,7 @@
 #include "host_services.h"
 #include "guest_memory.h"
 #include "cmif_fixture.h"
+#include "romfs_backend.h"
 #include <memory>
 #include <limits>
 #include <array>
@@ -68,13 +69,14 @@ class KernelFixture {
     host::Services services_;
     std::unordered_map<uint32_t,Handle> handles_;
     std::unordered_map<uint64_t,bool> events_;
-    enum class ServiceKind { Manager, FileFixture, SystemFixture };
-    struct Session {ServiceKind kind;bool registered=false;};
+    enum class ServiceKind { Manager, FileFixture, SystemFixture, RomfsRoot, RomfsFile, RomfsDirectory };
+    struct Session {ServiceKind kind;bool registered=false;std::string path;uint64_t cursor=0;uint64_t length=0;std::vector<uint8_t> listing;};
+    RomfsBackend* romfs_=nullptr;
     std::unordered_map<uint32_t,Session> sessions_;
     GuestMemory memory_;
     uint32_t newSession(ServiceKind kind){
         uint32_t h=add({Handle::Kind::IpcSession,0});
-        try{sessions_.emplace(h,Session{kind,false});}
+        try{sessions_.emplace(h,Session{kind,false,{},0,0,{}});}
         catch(...){handles_.erase(h);throw;}
         return h;
     }
@@ -85,6 +87,9 @@ class KernelFixture {
         auto send=[&](uint32_t status,const std::vector<uint8_t>& bytes=std::vector<uint8_t>{},uint32_t moved=0){
             cmif::reply(thread.local,status,bytes,moved);thread.regs.x[0]=0;return Dispatch::Handled;
         };
+        if(session.kind==ServiceKind::RomfsRoot||session.kind==ServiceKind::RomfsFile||session.kind==ServiceKind::RomfsDirectory)
+            return romfsCall(handle,thread,r);
+        if(r.buffer.present)return Dispatch::IpcNotImplemented;
         if(session.kind==ServiceKind::Manager){
             if(r.command==0){
                 if(!r.pid||r.payload.size()!=8||cmif::word(r.payload,0)||cmif::word(r.payload,4))return Dispatch::IpcMalformed;
@@ -98,6 +103,7 @@ class KernelFixture {
             ServiceKind kind;
             if(name=="ds2:fs")kind=ServiceKind::FileFixture;
             else if(name=="ds2:sys")kind=ServiceKind::SystemFixture;
+            else if(name=="ds2:rom"&&romfs_)kind=ServiceKind::RomfsRoot;
             else return send(result(21,7));
             if(handles_.size()>=64)return send(result(21,3));
             return send(0,{},newSession(kind));
@@ -139,6 +145,59 @@ class KernelFixture {
         while(bytes.size()%4)bytes.push_back(0);
         return send(0,bytes);
     }
+    Dispatch romfsCall(uint32_t handle,Thread& thread,const cmif::Request& r){
+        if(r.pid||!romfs_)return Dispatch::IpcMalformed;
+        auto& s=sessions_.at(handle);
+        auto send=[&](uint32_t status,const std::vector<uint8_t>& payload=std::vector<uint8_t>{},uint32_t moved=0){
+            cmif::reply(thread.local,status,payload,moved);thread.regs.x[0]=0;return Dispatch::Handled;
+        };
+        auto u64=[](const std::vector<uint8_t>& b,size_t p){return uint64_t(cmif::word(b,p))|(uint64_t(cmif::word(b,p+4))<<32);};
+        auto number=[](uint64_t value){std::vector<uint8_t> b;cmif::append(b,static_cast<uint32_t>(value));cmif::append(b,static_cast<uint32_t>(value>>32));return b;};
+        constexpr uint32_t IoFailure=0x20001; // project diagnostic result, not a documented FS error
+        try{
+            if(s.kind==ServiceKind::RomfsRoot){
+                if(r.command>1)return Dispatch::IpcNotImplemented;
+                if(!r.payload.empty()||!r.buffer.present||r.buffer.receive||r.buffer.size>1025)return Dispatch::IpcMalformed;
+                std::vector<uint8_t> bytes(r.buffer.size);
+                if(!memory_.read(r.buffer.address,bytes.data(),bytes.size()))return send(InvalidAddress);
+                if(bytes.empty()||bytes.back()!=0)return send(InvalidSize);
+                std::string path(bytes.begin(),bytes.end()-1);
+                if(!validRomfsPath(path))return send(InvalidSize);
+                auto size=romfs_->stat(path);
+                if((r.command==0&&size<0)||(r.command==1&&size!=-1))return send(InvalidState);
+                if(handles_.size()>=64)return send(ResourceLimit);
+                auto listing=r.command==1?romfs_->list(path):std::vector<uint8_t>{};
+                if(listing.size()>65536)return send(ResourceLimit);
+                uint32_t next=newSession(r.command==0?ServiceKind::RomfsFile:ServiceKind::RomfsDirectory);
+                auto& n=sessions_.at(next);n.path=std::move(path);n.length=r.command==0?static_cast<uint64_t>(size):listing.size();n.listing=std::move(listing);
+                return send(0,{},next);
+            }
+            if(r.command==0){
+                if(r.buffer.present||!r.payload.empty())return Dispatch::IpcMalformed;
+                return send(0,number(s.length));
+            }
+            if(r.command==2){
+                if(r.buffer.present||r.payload.size()!=8)return Dispatch::IpcMalformed;
+                auto offset=u64(r.payload,0);
+                if(offset>s.length)return send(InvalidSize);
+                s.cursor=offset;return send(0);
+            }
+            if(r.command!=1&&r.command!=3)return Dispatch::IpcNotImplemented;
+            if(!r.buffer.present||!r.buffer.receive||r.payload.size()!=(r.command==1?8u:0u))return Dispatch::IpcMalformed;
+            uint64_t offset=r.command==1?u64(r.payload,0):s.cursor;
+            if(offset>s.length)return send(InvalidSize);
+            if(!memory_.writable(r.buffer.address,r.buffer.size))return send(InvalidAddress);
+            uint32_t count=static_cast<uint32_t>(std::min<uint64_t>(s.length-offset,r.buffer.size));
+            std::vector<uint8_t> bytes;
+            if(s.kind==ServiceKind::RomfsFile){
+                if(count)bytes=romfs_->read(s.path,offset,count);
+            }else bytes.assign(s.listing.begin()+offset,s.listing.begin()+offset+count);
+            if(bytes.size()>count||(count&&bytes.empty()))return send(IoFailure);
+            if(!memory_.write(r.buffer.address,bytes.data(),bytes.size()))return send(InvalidAddress);
+            if(r.command==3)s.cursor+=bytes.size();
+            return send(0,number(bytes.size()));
+        }catch(const std::exception&){return send(IoFailure);}
+    }
     uint64_t nextEvent_=1;
     uint32_t next_=1;
     uint32_t add(Handle h){
@@ -146,6 +205,7 @@ class KernelFixture {
         uint32_t id=next_++;handles_.emplace(id,h);return id;
     }
 public:
+    explicit KernelFixture(RomfsBackend* romfs=nullptr):romfs_(romfs){}
     GuestMemory& memory(){return memory_;}
     uint32_t registerThread(uint64_t threadId){return add({Handle::Kind::Thread,threadId});}
     uint32_t openFixtureService(const std::string& name){

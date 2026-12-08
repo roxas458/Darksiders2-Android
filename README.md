@@ -2,6 +2,10 @@
 
 Unofficial Android compatibility research project for Darksiders II: Deathinitive Edition.
 
+## 0.13.10 — Horizon Filesystem Compatibility (read-only diagnostic)
+
+Adds a SAF-backed RomFS resource adapter, a project-local ds2:rom IPC service with file/directory sessions, 64-bit sizes and offsets, seek, sequential reads, directory snapshots and a restricted single A/B map-alias descriptor. Boot preflight probes a selected nonempty file through native IPC and verifies guest buffer bytes against direct SAF reads. No real fsp-srv, raw RomFS archive parsing, writes or guest execution. Android provider compatibility remains unverified.
+
 ## 0.13.9 — Horizon IPC & System Services (fixture subset)
 
 Adds bounded HIPC/CMIF request and response framing, PID-special-header parsing, moved session handles, sm: fixture registration and GetServiceHandle. ConnectToNamedPort and SendSyncRequest now route modeled requests to project-local ds2:fs and ds2:sys services. The read-only filesystem fixture reads only the existing synthetic resource; no fsp-srv, real RomFS, descriptor buffers, domains, TIPC or game execution. Unsupported/malformed messages return explicit diagnostic statuses.

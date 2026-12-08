@@ -39,7 +39,7 @@ public final class ModuleActivity extends Activity {
             v.setPadding(b.left+20,b.top+20,b.right+20,b.bottom+20);return insets;
         });
         TextView title=new TextView(this);title.setTextColor(Color.WHITE);title.setTextSize(24);
-        title.setText("MODULE LAB — 0.13.9");root.addView(title);
+        title.setText("MODULE LAB — 0.13.10");root.addView(title);
         status=new TextView(this);status.setTextColor(Color.WHITE);status.setTextIsSelectable(true);
         status.setText("Select one accessible NSO module or run the synthetic fixture.\nOnly built-in execution fixture can run. Imported code remains data-only.");root.addView(status);
         select=button(root,"Select NSO module (native staging)",this::pick);
