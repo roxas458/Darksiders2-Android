@@ -21,7 +21,8 @@ public final class ModuleActivity extends Activity {
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private Future<?> current;
     private TextView status;
-    private Button select,fixture,cancel;
+    private Button select,fixture,execution,cancel;
+    private static native String runExecutionFixture();
     private int generation;
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
@@ -33,11 +34,12 @@ public final class ModuleActivity extends Activity {
             v.setPadding(b.left+20,b.top+20,b.right+20,b.bottom+20);return insets;
         });
         TextView title=new TextView(this);title.setTextColor(Color.WHITE);title.setTextSize(24);
-        title.setText("NSO MODULE LOADER — 0.8.0");root.addView(title);
+        title.setText("MODULE LAB — 0.9.0");root.addView(title);
         status=new TextView(this);status.setTextColor(Color.WHITE);status.setTextIsSelectable(true);
-        status.setText("Select one accessible NSO module or run the synthetic fixture.\nNo imported code is executed.");root.addView(status);
+        status.setText("Select one accessible NSO module or run the synthetic fixture.\nOnly built-in execution fixture can run. Imported code remains data-only.");root.addView(status);
         select=button(root,"Select NSO module",this::pick);
         fixture=button(root,"Run synthetic loader test",()->load(null));
+        execution=button(root,"Run trusted ARM64 execution test",this::executeFixture);
         cancel=button(root,"Cancel",this::cancel);
         button(root,"Back",this::finish);
         scroll.addView(root);setContentView(scroll);busy(false);
@@ -45,7 +47,17 @@ public final class ModuleActivity extends Activity {
     private Button button(LinearLayout root,String name,Runnable action){
         Button b=new Button(this);b.setText(name);b.setOnClickListener(v->action.run());root.addView(b);return b;
     }
-    private void busy(boolean b){select.setEnabled(!b);fixture.setEnabled(!b);cancel.setEnabled(b);}
+    private void busy(boolean b){select.setEnabled(!b);fixture.setEnabled(!b);execution.setEnabled(!b);cancel.setEnabled(b);}
+    private void executeFixture(){
+        int token=++generation;busy(true);status.setText("Running built-in ARM64 fixture...");
+        current=worker.submit(()->{
+            String result;
+            try{System.loadLibrary("ds2runtime");result=runExecutionFixture();}
+            catch(LinkageError|RuntimeException e){result="Execution test unavailable: "+e.getMessage();}
+            final String message=result;
+            runOnUiThread(()->{if(token==generation&&!isDestroyed()){status.setText(message);busy(false);}});
+        });
+    }
     private void pick(){
         Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
