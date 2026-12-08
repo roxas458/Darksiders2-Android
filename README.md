@@ -2,6 +2,10 @@
 
 Unofficial Android compatibility research project for Darksiders II: Deathinitive Edition.
 
+## 0.5.0 — Audio & Cinematics
+
+Adds a native AAudio PCM16 streaming diagnostic with a quiet three-second synthetic tone, negotiated sample rate and buffer reporting, volume and audio-focus handling. A separate local video diagnostic uses Android VideoView/MediaPlayer for platform-supported video/audio playback and synchronization. No game audio banks, proprietary cinematic formats or guest audio API are integrated. Device playback is unverified.
+
 ## 0.4.0 — Vulkan Rendering
 
 Adds a separate native Vulkan graphics diagnostic: physical GPU selection, Android surface, FIFO swapchain, GLSL-to-SPIR-V shaders, graphics pipeline and rotating synthetic triangle. This is not a game renderer. No NVN translation, textures, depth buffers or game code integration. Device execution and performance are unverified.
