@@ -2,7 +2,11 @@
 
 Unofficial Android compatibility research project for Darksiders II: Deathinitive Edition.
 
-## 0.2.0 — Game Data Integration
+## 0.3.0 — Native ARM64 Runtime
+
+Adds read-only NSO header inspection and an NDK-compiled ARM64 self-test: anonymous memory allocation, RW-to-R protection, a versioned host callback and compiled test entry. No imported module is mapped or executed. No Switch OS ABI or graphics translation is implemented. The self-test must run on a real ARM64 Android device; build success alone does not establish runtime success.
+
+## Game Data Integration
 
 Diagnostic Android app, not a playable port. Android 13+, ARM64, JNI and Vulkan loader probe. The system folder picker grants read-only access to user-owned files. The app scans names, sizes and headers, optionally computes SHA-256 over full files, and saves an inventory locally. No files are copied or uploaded.
 

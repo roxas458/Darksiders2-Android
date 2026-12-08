@@ -76,10 +76,21 @@ final class GameDataScanner {
                         Uri file = DocumentsContract.buildDocumentUriUsingTree(tree, id);
                         try (InputStream in = resolver.openInputStream(file)) {
                             if (in == null) throw new java.io.IOException("No stream");
-                            byte[] header = in.readNBytes(32);
+                            byte[] header = in.readNBytes(NsoHeader.HEADER_SIZE);
                             String format = DataFormat.identify(name, header, header.length);
                             item.put("format", format);
-                            if (format.equals("NSO")) nso++;
+                            if (format.equals("NSO")) {
+                                nso++;
+                                NsoHeader.Result module=NsoHeader.inspect(header,size);
+                                JSONObject details=new JSONObject();
+                                details.put("status",module.status);
+                                details.put("formatVersion",module.version);
+                                details.put("flags",module.flags);
+                                details.put("estimatedImageBytes",module.imageBytes);
+                                details.put("buildId",module.buildId);
+                                details.put("executable",false);
+                                item.put("nsoHeader",details);
+                            }
                             if (format.startsWith("Windows")) windows++;
                             if (format.startsWith("Container")) containers++;
                             if (hashFiles) {
@@ -114,7 +125,7 @@ final class GameDataScanner {
         checkCancelled();
         files.sort(Comparator.comparing(o -> o.optString("path")));
         JSONObject report = new JSONObject();
-        report.put("schema", 1);
+        report.put("schema", 2);
         report.put("scannedAt", System.currentTimeMillis());
         report.put("fullHash", hashFiles);
         report.put("fileCount", files.size());

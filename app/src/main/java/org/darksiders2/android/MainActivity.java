@@ -23,6 +23,7 @@ import org.json.JSONObject;
 
 public final class MainActivity extends Activity {
     private static native String probeNative();
+    private static native String runRuntimeSelfTest();
     private static final int PICK_TREE = 21;
     private TextView status, dataStatus;
     private Button pick, scan, hash, cancel, forget;
@@ -52,10 +53,11 @@ public final class MainActivity extends Activity {
         });
         TextView title = label(root,"DARKSIDERS II\nANDROID");
         title.setTextSize(28);
-        label(root,"0.2.0 | Game Data Integration\nDiagnostic build — gameplay unavailable");
+        label(root,"0.3.0 | Native ARM64 Runtime\nDiagnostic build — gameplay unavailable");
         status = label(root,"");
         status.setTextIsSelectable(true);
         button(root,"Run compatibility check",this::refresh);
+        button(root,"Run native runtime self-test",this::runtimeTest);
         label(root,"GAME DATA");
         dataStatus = label(root,"");
         dataStatus.setTextIsSelectable(true);
@@ -90,6 +92,14 @@ public final class MainActivity extends Activity {
         try { System.loadLibrary("ds2runtime"); result = probeNative(); }
         catch (LinkageError e) { result = "Native library unavailable: " + e.getMessage(); }
         status.setText("Android API: "+Build.VERSION.SDK_INT+"\nDevice: "+Build.MODEL+"\n"+result);
+    }
+    private void runtimeTest() {
+        try {
+            System.loadLibrary("ds2runtime");
+            status.setText(runRuntimeSelfTest());
+        } catch (LinkageError e) {
+            status.setText("Runtime unavailable: "+e.getMessage());
+        }
     }
     private void pickFolder() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
