@@ -2,6 +2,10 @@
 
 Unofficial Android compatibility research project for Darksiders II: Deathinitive Edition.
 
+## 0.13.1 — Advanced Dynamic Linking (analysis and synthetic relocation fixture)
+
+Adds bounded ELF64 dynamic symbol and RELA/PLT table analysis using SysV/GNU hash-derived symbol counts. Boot preflight reports import/export name candidates and missing or ambiguous symbols across successfully analyzed modules. A separate original data-only fixture tests AArch64 RELATIVE, ABS64, GLOB_DAT and JUMP_SLOT arithmetic with simulated addresses. Actual guest linking, symbol version/scope semantics, RELR, initializers, Horizon ABI and game execution remain unsupported.
+
 ## 0.13.0 — Game Boot (read-only preflight)
 
 Adds a boot preflight screen that discovers exefs/romfs under the selected folder, stages individual bounded NSO candidates, reads MOD0 metadata, matches declared dependencies by filename/SONAME, detects missing or ambiguous dependencies and cycles, and probes a readable RomFS resource through SAF. Saves a local boot log. No guest dynamic linker, real RomFS mount, SVC/IPC, NVN translation or game entry invocation. Game launch remains blocked; passing preflight is not game boot.

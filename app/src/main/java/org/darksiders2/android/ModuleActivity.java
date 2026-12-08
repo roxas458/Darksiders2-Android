@@ -21,7 +21,7 @@ public final class ModuleActivity extends Activity {
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private Future<?> current;
     private TextView status;
-    private Button select,fixture,execution,services,graphics,cancel;
+    private Button select,fixture,execution,services,graphics,linkTest,cancel;
     private static native String runExecutionFixture();
     private static native String runServiceFixture();
     private static native String runGraphicsFixture();
@@ -36,7 +36,7 @@ public final class ModuleActivity extends Activity {
             v.setPadding(b.left+20,b.top+20,b.right+20,b.bottom+20);return insets;
         });
         TextView title=new TextView(this);title.setTextColor(Color.WHITE);title.setTextSize(24);
-        title.setText("MODULE LAB — 0.12.0");root.addView(title);
+        title.setText("MODULE LAB — 0.13.1");root.addView(title);
         status=new TextView(this);status.setTextColor(Color.WHITE);status.setTextIsSelectable(true);
         status.setText("Select one accessible NSO module or run the synthetic fixture.\nOnly built-in execution fixture can run. Imported code remains data-only.");root.addView(status);
         select=button(root,"Select NSO module",this::pick);
@@ -44,6 +44,7 @@ public final class ModuleActivity extends Activity {
         execution=button(root,"Run trusted ARM64 execution test",this::executeFixture);
         services=button(root,"Run host OS service tests",this::testServices);
         graphics=button(root,"Run GPU resource & transfer test",this::testGraphics);
+        linkTest=button(root,"Run synthetic relocation test",this::testLink);
         cancel=button(root,"Cancel",this::cancel);
         button(root,"Back",this::finish);
         scroll.addView(root);setContentView(scroll);busy(false);
@@ -51,7 +52,7 @@ public final class ModuleActivity extends Activity {
     private Button button(LinearLayout root,String name,Runnable action){
         Button b=new Button(this);b.setText(name);b.setOnClickListener(v->action.run());root.addView(b);return b;
     }
-    private void busy(boolean b){select.setEnabled(!b);fixture.setEnabled(!b);execution.setEnabled(!b);services.setEnabled(!b);graphics.setEnabled(!b);cancel.setEnabled(b);}
+    private void busy(boolean b){select.setEnabled(!b);fixture.setEnabled(!b);execution.setEnabled(!b);services.setEnabled(!b);graphics.setEnabled(!b);linkTest.setEnabled(!b);cancel.setEnabled(b);}
     private void executeFixture(){
         int token=++generation;busy(true);status.setText("Running built-in ARM64 fixture...");
         current=worker.submit(()->{
@@ -82,6 +83,10 @@ public final class ModuleActivity extends Activity {
             runOnUiThread(()->{if(token==generation&&!isDestroyed()){status.setText(message);busy(false);}});
         });
     }
+    private void testLink(){
+        try{status.setText(RelocationFixture.selfTest());}
+        catch(Exception e){status.setText("Relocation fixture failed: "+e.getMessage());}
+    }
     private void pick(){
         Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -111,7 +116,7 @@ public final class ModuleActivity extends Activity {
                 NsoLoader.Image image=NsoLoader.load(data,imageBudget);
                 if(uri==null && (image.bytes[0]!=1 || image.bytes[15]!=16 || image.bytes[4096]!=42 || image.bytes[8192]!=7 || image.bytes[8194]!=0))
                     throw new IOException("Synthetic fixture mismatch");
-                result=(uri==null?"Synthetic test PASS\n":"")+image.summary()+"\n"+ModMetadata.inspect(image).summary()+"\nImage released after inspection.";
+                result=(uri==null?"Synthetic test PASS\n":"")+image.summary()+"\n"+ModMetadata.inspect(image).summary()+"\n"+ElfLinkAnalysis.inspect("selected module",image)+"\nImage released after inspection.";
             }catch(Exception e){result="Load rejected: "+e.getMessage();}
             catch(OutOfMemoryError e){result="Load rejected: memory allocation failed";}
             final String message=result;

@@ -20,8 +20,9 @@ final class BootPreflight {
     }
     private final ContentResolver resolver;
     private final Uri tree;
-    private final StringBuilder log=new StringBuilder("GAME BOOT PREFLIGHT — 0.13.0\n");
+    private final StringBuilder log=new StringBuilder("GAME BOOT PREFLIGHT — 0.13.1\n");
     private int visited=0;
+    private final List<ElfLinkAnalysis.Module> linkModules=new ArrayList<>();
     BootPreflight(ContentResolver resolver,Uri tree){this.resolver=resolver;this.tree=tree;}
     private static void cancelled()throws InterruptedIOException{
         if(Thread.currentThread().isInterrupted())throw new InterruptedIOException("Cancelled");
@@ -71,6 +72,11 @@ final class BootPreflight {
         boolean parsed=meta.state.equals("parsed (read-only)");
         line("  "+e.name+": staged "+image.bytes.length+" bytes; "+meta.state);
         line("    RELA/PLT/RELR bytes: "+meta.relaBytes+"/"+meta.pltBytes+"/"+meta.relrBytes);
+        try{
+            ElfLinkAnalysis.Module link=ElfLinkAnalysis.parse(e.name,image);
+            linkModules.add(link);line("    "+link.summary());
+        }catch(InterruptedIOException interrupted){throw interrupted;}
+        catch(IOException|RuntimeException failure){line("    ELF64 analysis unavailable: "+failure.getMessage());}
         return new BootGraph.Module(e.name,meta.soname,meta.needed,parsed);
     }
     private boolean inspectRomfs(Entry root)throws IOException{
@@ -129,7 +135,9 @@ final class BootPreflight {
             line("  Matched "+graph.resolvedEdges+"/"+graph.declaredEdges+" declared edges");
             for(String issue:graph.issues)line("  "+issue);
             if(graph.complete())line("  Candidate order: "+String.join(" -> ",graph.order));
-            line("  Symbol resolution and relocations: NOT IMPLEMENTED");
+            line("  Symbol table coverage: "+linkModules.size()+"/"+modules.size());
+            line("  "+LinkCandidates.analyze(linkModules).summary());
+            line("  Actual guest binding and relocations: NOT IMPLEMENTED");
             line("04 — RomFS read probe");
             boolean resource=rom!=null&&inspectRomfs(rom);
             line("  Readable nonempty resource: "+resource+" (not a mounted filesystem)");

@@ -1,0 +1,7 @@
+# 0.13.1 Advanced Dynamic Linking
+
+Read-only analysis of a staged NSO image: MOD0 dynamic records, DT_SYMTAB/STRTAB, SysV DT_HASH or GNU hash count inference, ELF64 symbols, DT_RELA and DT_JMPREL (RELA only). Bounds and record budgets apply (32,768 symbols, 131,072 relocations per module). The diagnostic flags unsupported relocation types, invalid indexes and invalid targets for the supported 64-bit forms. Export candidates are ordinary global/weak default/protected symbols; import matching is name-only, with strong candidates preferred. No symbol resolution scopes, versioning, interposition, TLS, IFUNC, actual exported address validation or guest linking. Some valid modules exceed limits or use unsupported formats. GNU hash count inference assumes the normal sorted hash chains. RELR/other table presence and initialization tags are reported, not processed.
+
+Module Lab -> Run synthetic relocation test checks four simulated 64-bit writes into a private byte array, with checked signed arithmetic and no native addresses. These writes are NOT applied to imported images. GLOB_DAT and JUMP_SLOT fixture records represent simulated GOT entries. No original module entry/initializers called. Game boot preflight aggregates analysis across available modules; partial coverage is labeled. Original game execution stays blocked.
+
+CI tests synthetic ELF64 data, relocation arithmetic, missing symbols, duplicate candidates, hash limits and invalid targets. Real game inputs and device execution are unverified.

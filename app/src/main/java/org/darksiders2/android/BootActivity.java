@@ -29,7 +29,7 @@ public final class BootActivity extends Activity {
             android.graphics.Insets b=insets.getInsets(WindowInsets.Type.systemBars());
             v.setPadding(b.left+20,b.top+20,b.right+20,b.bottom+20);return insets;
         });
-        TextView title=new TextView(this);title.setTextColor(Color.WHITE);title.setTextSize(24);title.setText("GAME BOOT PREFLIGHT — 0.13.0");root.addView(title);
+        TextView title=new TextView(this);title.setTextColor(Color.WHITE);title.setTextSize(24);title.setText("GAME BOOT PREFLIGHT — 0.13.1");root.addView(title);
         status=new TextView(this);status.setTextColor(Color.WHITE);status.setTextIsSelectable(true);
         status.setText("Choose a parent folder containing accessible exefs and romfs directories in the launcher.\nThis check does not execute game code.");
         root.addView(status);
