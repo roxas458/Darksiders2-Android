@@ -54,7 +54,7 @@ public final class MainActivity extends Activity {
         TextView title = label(root,"DARKSIDERS II\nANDROID");
         title.setTextSize(34);
         title.setTextColor(Color.rgb(220,198,150));
-        label(root,"0.7.0 | Interface & Settings");
+        label(root,"0.8.0 | NSO Module Loader");
         label(root,"GAME LAUNCH — unavailable: original runtime not integrated");
         Button play=new Button(this);play.setText("Play Darksiders II (not available)");play.setEnabled(false);root.addView(play);
         button(root,"Settings",()->startActivity(new Intent(this,SettingsActivity.class)));
@@ -64,6 +64,7 @@ public final class MainActivity extends Activity {
         status.setTextIsSelectable(true);
         button(root,"Run compatibility check",this::refresh);
         button(root,"Run native runtime self-test",this::runtimeTest);
+        button(root,"NSO module loader",()->startActivity(new Intent(this,ModuleActivity.class)));
         button(root,"Share diagnostic summary",this::shareDiagnostics);
         button(root,"Open Vulkan graphics test",() -> startActivity(new Intent(this,VulkanActivity.class)));
         button(root,"Open audio & cinematic tests",() -> startActivity(new Intent(this,MediaActivity.class)));
@@ -116,7 +117,7 @@ public final class MainActivity extends Activity {
         if(configuration!=null) configuration.setText(new AppSettings(this).summary());
     }
     private void shareDiagnostics() {
-        String data="0.7.0 — Diagnostic report\n"+status.getText()+"\n"+new AppSettings(this).summary()
+        String data="0.8.0 — Diagnostic report\n"+status.getText()+"\n"+new AppSettings(this).summary()
             +"\n"+dataStatus.getText()+"\nOriginal game launch unavailable";
         Intent share=new Intent(Intent.ACTION_SEND);
         share.setType("text/plain");share.putExtra(Intent.EXTRA_TEXT,data);

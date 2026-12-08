@@ -2,6 +2,10 @@
 
 Unofficial Android compatibility research project for Darksiders II: Deathinitive Edition.
 
+## 0.8.0 — NSO Module Loader
+
+Adds a bounded data-only NSO loader for a selected accessible module: raw/LZ4 segments, memory layout, zeroed BSS and header-requested SHA-256 checks. A synthetic fixture and unit tests exercise the loader. No executable memory, relocations, dependency resolution, Switch OS services or game execution. Module size limits are diagnostic, not full game compatibility.
+
 ## 0.7.0 — Interface & Settings
 
 Adds a unified launcher/settings screen, persisted FPS cap (30/60/display sync), requested Vulkan surface scale (50/75/100%), media volume and touch settings. Preferences apply to the existing diagnostics; game launch is explicitly disabled. Shareable diagnostic summary excludes raw game-file paths. Device behavior remains unverified.

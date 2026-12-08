@@ -1,0 +1,87 @@
+package org.darksiders2.android;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.graphics.Color;
+import android.view.WindowInsets;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import java.io.InputStream;
+import java.io.IOException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+public final class ModuleActivity extends Activity {
+    private static final int PICK=81;
+    private final ExecutorService worker=Executors.newSingleThreadExecutor();
+    private Future<?> current;
+    private TextView status;
+    private Button select,fixture,cancel;
+    private int generation;
+    @Override public void onCreate(Bundle state){
+        super.onCreate(state);
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Color.rgb(20,20,24));
+        root.setOnApplyWindowInsetsListener((v,insets)->{
+            android.graphics.Insets b=insets.getInsets(WindowInsets.Type.systemBars());
+            v.setPadding(b.left+20,b.top+20,b.right+20,b.bottom+20);return insets;
+        });
+        TextView title=new TextView(this);title.setTextColor(Color.WHITE);title.setTextSize(24);
+        title.setText("NSO MODULE LOADER — 0.8.0");root.addView(title);
+        status=new TextView(this);status.setTextColor(Color.WHITE);status.setTextIsSelectable(true);
+        status.setText("Select one accessible NSO module or run the synthetic fixture.\nNo imported code is executed.");root.addView(status);
+        select=button(root,"Select NSO module",this::pick);
+        fixture=button(root,"Run synthetic loader test",()->load(null));
+        cancel=button(root,"Cancel",this::cancel);
+        button(root,"Back",this::finish);
+        scroll.addView(root);setContentView(scroll);busy(false);
+    }
+    private Button button(LinearLayout root,String name,Runnable action){
+        Button b=new Button(this);b.setText(name);b.setOnClickListener(v->action.run());root.addView(b);return b;
+    }
+    private void busy(boolean b){select.setEnabled(!b);fixture.setEnabled(!b);cancel.setEnabled(b);}
+    private void pick(){
+        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivityForResult(i,PICK);
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(request==PICK&&result==RESULT_OK&&data!=null&&data.getData()!=null&&"content".equals(data.getData().getScheme()))load(data.getData());
+    }
+    private void load(Uri uri){
+        int token=++generation;busy(true);status.setText("Reading module...");
+        current=worker.submit(()->{
+            String result;
+            try{
+                Runtime rt=Runtime.getRuntime();
+                long available=rt.maxMemory()-(rt.totalMemory()-rt.freeMemory());
+                int fileBudget=(int)Math.min(NsoLoader.MAX_FILE,Math.max(0,available/4));
+                int imageBudget=(int)Math.min(NsoLoader.MAX_IMAGE,Math.max(0,available/3));
+                byte[] data;
+                if(uri==null)data=NsoFixture.create();
+                else try(InputStream in=getContentResolver().openInputStream(uri)){
+                    if(in==null)throw new IOException("No input stream");
+                    if(fileBudget<256)throw new IOException("Insufficient heap budget");
+                    data=in.readNBytes(fileBudget+1);
+                    if(data.length>fileBudget)throw new IOException("Module exceeds device file budget");
+                }
+                NsoLoader.Image image=NsoLoader.load(data,imageBudget);
+                if(uri==null && (image.bytes[0]!=1 || image.bytes[15]!=16 || image.bytes[4096]!=42 || image.bytes[8192]!=7 || image.bytes[8194]!=0))
+                    throw new IOException("Synthetic fixture mismatch");
+                result=(uri==null?"Synthetic test PASS\n":"")+image.summary()+"\nImage released after inspection.";
+            }catch(Exception e){result="Load rejected: "+e.getMessage();}
+            catch(OutOfMemoryError e){result="Load rejected: memory allocation failed";}
+            final String message=result;
+            runOnUiThread(()->{if(token==generation&&!isDestroyed()){status.setText(message);busy(false);}});
+        });
+    }
+    private void cancel(){generation++;if(current!=null)current.cancel(true);status.setText("Cancelled.");busy(false);}
+    @Override protected void onDestroy(){generation++;worker.shutdownNow();super.onDestroy();}
+}
