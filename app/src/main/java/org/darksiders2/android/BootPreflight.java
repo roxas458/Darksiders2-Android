@@ -20,8 +20,9 @@ final class BootPreflight {
     }
     private final ContentResolver resolver;
     private final Uri tree;
-    private final StringBuilder log=new StringBuilder("GAME BOOT PREFLIGHT — 0.13.1\n");
+    private final StringBuilder log=new StringBuilder("GAME BOOT PREFLIGHT — 0.13.2\n");
     private int visited=0;
+    private final ModuleLayout layout=new ModuleLayout();
     private final List<ElfLinkAnalysis.Module> linkModules=new ArrayList<>();
     BootPreflight(ContentResolver resolver,Uri tree){this.resolver=resolver;this.tree=tree;}
     private static void cancelled()throws InterruptedIOException{
@@ -68,6 +69,8 @@ final class BootPreflight {
         cancelled();
         if(bytes.length>fileBudget || (e.size>=0&&bytes.length!=e.size))throw new IOException("Module size invalid or changed");
         NsoLoader.Image image=NsoLoader.load(bytes,imageBudget);
+        ModuleLayout.Region region=layout.reserve(e.name,image.bytes.length);
+        line("    Simulated base: 0x"+Long.toHexString(region.base));
         ModMetadata.Result meta=ModMetadata.inspect(image);
         boolean parsed=meta.state.equals("parsed (read-only)");
         line("  "+e.name+": staged "+image.bytes.length+" bytes; "+meta.state);
@@ -135,6 +138,7 @@ final class BootPreflight {
             line("  Matched "+graph.resolvedEdges+"/"+graph.declaredEdges+" declared edges");
             for(String issue:graph.issues)line("  "+issue);
             if(graph.complete())line("  Candidate order: "+String.join(" -> ",graph.order));
+            line("  "+layout.summary());
             line("  Symbol table coverage: "+linkModules.size()+"/"+modules.size());
             line("  "+LinkCandidates.analyze(linkModules).summary());
             line("  Actual guest binding and relocations: NOT IMPLEMENTED");

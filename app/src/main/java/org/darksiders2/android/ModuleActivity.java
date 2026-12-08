@@ -36,7 +36,7 @@ public final class ModuleActivity extends Activity {
             v.setPadding(b.left+20,b.top+20,b.right+20,b.bottom+20);return insets;
         });
         TextView title=new TextView(this);title.setTextColor(Color.WHITE);title.setTextSize(24);
-        title.setText("MODULE LAB — 0.13.1");root.addView(title);
+        title.setText("MODULE LAB — 0.13.2");root.addView(title);
         status=new TextView(this);status.setTextColor(Color.WHITE);status.setTextIsSelectable(true);
         status.setText("Select one accessible NSO module or run the synthetic fixture.\nOnly built-in execution fixture can run. Imported code remains data-only.");root.addView(status);
         select=button(root,"Select NSO module",this::pick);
@@ -44,7 +44,7 @@ public final class ModuleActivity extends Activity {
         execution=button(root,"Run trusted ARM64 execution test",this::executeFixture);
         services=button(root,"Run host OS service tests",this::testServices);
         graphics=button(root,"Run GPU resource & transfer test",this::testGraphics);
-        linkTest=button(root,"Run synthetic relocation test",this::testLink);
+        linkTest=button(root,"Run cross-module relocation test",this::testLink);
         cancel=button(root,"Cancel",this::cancel);
         button(root,"Back",this::finish);
         scroll.addView(root);setContentView(scroll);busy(false);
@@ -84,7 +84,7 @@ public final class ModuleActivity extends Activity {
         });
     }
     private void testLink(){
-        try{status.setText(RelocationFixture.selfTest());}
+        try{status.setText(RelocationFixture.selfTest()+"\n\n"+CrossModuleFixture.selfTest());}
         catch(Exception e){status.setText("Relocation fixture failed: "+e.getMessage());}
     }
     private void pick(){

@@ -24,6 +24,7 @@ final class ElfLinkAnalysis {
         final String name; final List<Symbol> symbols; final List<Reloc> relocs;
         final SortedMap<Integer,Integer> types; final int unsupported,invalid;
         final boolean relr,versioned,init;
+        int relrTargets=0; String initSummary="not inspected";
         Module(String name,List<Symbol> symbols,List<Reloc> relocs,SortedMap<Integer,Integer> types,int unsupported,int invalid,boolean relr,boolean versioned,boolean init){
             this.name=name;this.symbols=Collections.unmodifiableList(symbols);this.relocs=Collections.unmodifiableList(relocs);
             this.types=Collections.unmodifiableSortedMap(types);this.unsupported=unsupported;this.invalid=invalid;
@@ -142,10 +143,31 @@ final class ElfLinkAnalysis {
             if(type==257||type==1025||type==1026)valid&=index!=0;
             if(!valid)invalid++;
         }
-        return new Module(name,symbols,records,types,unsupported,invalid,
+        long relrSize=tag(t,35,0),relrAddr=tag(t,36,-1);
+        require(relrSize>=0&&relrSize%8==0&&relrSize/8<=RelrTable.LIMIT,"RELR size budget");
+        int relrTargets=0;
+        if(relrSize>0){
+            require(tag(t,37,-1)==8&&backed(m,relrAddr,relrSize),"RELR table bounds/entry size");
+            long[] words=new long[(int)(relrSize/8)];
+            for(int i=0;i<words.length;i++)words[i]=b.getLong((int)(relrAddr+8L*i));
+            List<Long> decoded=RelrTable.decode(words,p->writable(m,p,8)&&!targets.contains(p));
+            relrTargets=decoded.size();
+            for(long p:decoded){
+                long addend=b.getLong((int)p);
+                if(addend<0||addend>=m.bytes.length)invalid++;
+            }
+        }
+        long initAddr=tag(t,12,0),initArray=tag(t,25,-1),initSize=tag(t,27,0);
+        NsoLoader.Segment textSeg=m.segments[0];
+        boolean initValid=initAddr==0||(initAddr>=textSeg.offset&&initAddr<(long)textSeg.offset+textSeg.size&&(initAddr&3)==0);
+        initValid&=initSize>=0&&initSize%8==0&&(initSize==0||backed(m,initArray,initSize));
+        Module result=new Module(name,symbols,records,types,unsupported,invalid,
             tag(t,35,0)!=0||tag(t,36,0)!=0||tag(t,17,0)!=0||tag(t,18,0)!=0||tag(t,0x6000000fL,0)!=0||tag(t,0x60000011L,0)!=0,
             t.containsKey(0x6ffffff0L)||t.containsKey(0x6ffffffcL)||t.containsKey(0x6ffffffeL),
             t.containsKey(12L)||t.containsKey(25L)||t.containsKey(32L));
+        result.relrTargets=relrTargets;
+        result.initSummary=(initValid?"DT_INIT/DT_INIT_ARRAY bounds plausible":"invalid initializer metadata")+"; array bytes: "+initSize+"; not called";
+        return result;
     }
     static String inspect(String name,NsoLoader.Image image){
         try{return parse(name,image).summary();}catch(IOException|RuntimeException e){return "ELF64 link analysis unavailable: "+e.getMessage();}

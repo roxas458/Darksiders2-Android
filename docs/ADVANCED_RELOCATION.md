@@ -1,0 +1,7 @@
+# 0.13.2 Advanced Module Relocation
+
+Standard ELF64 DT_RELRSZ/DT_RELR/DT_RELRENT (35/36/37) are checked for bounded 8-byte records. The decoder expands direct offsets and 63-bit bitmaps, rejects bitmap-first, backward direct entries, overflow, unaligned/duplicate/out-of-writable targets and overlap with supported RELA targets. Imported implicit addends are inspected conservatively as module offsets; no writes are made. Other packed relocation formats are still unsupported. DT_INIT and DT_INIT_ARRAY metadata are checked for basic text/table bounds, not relocated or called.
+
+Boot preflight reserves simulated 64 KiB-aligned regions with gaps for successfully staged modules. These are arithmetic addresses, not operating-system mappings or ASLR. The cross-module fixture creates two original byte buffers, chooses a unique strong export before weak exports, permits an unresolved weak symbol to be zero, and applies 3 RELR and 4 RELA/GOT writes to a private copy. Missing strong, ambiguous, overlapping or out-of-range records are rejected. This model does not implement full ELF lookup scope, symbol versions, TLS, IFUNC, actual executable pointers, constructors, guest OS ABI or graphics translation.
+
+Module Lab -> Run cross-module relocation test. CI runs pure Java tests for direct/bitmap entries (including high bit), bounds, duplicate module names, ambiguity, nonoverlapping layout and transactional failure. Real game inputs and device execution remain unverified. Original game launch remains blocked.

@@ -2,6 +2,10 @@
 
 Unofficial Android compatibility research project for Darksiders II: Deathinitive Edition.
 
+## 0.13.2 — Advanced Module Relocation
+
+Adds standard ELF64 RELR direct/bitmap decoding and read-only target validation, a simulated page-aligned address plan, DT_INIT/DT_INIT_ARRAY bounds diagnostics, and a two-module synthetic relocation fixture with strong/weak matching and transactional data-only GOT/RELA/RELR writes. Imported NSO bytes remain unchanged and non-executable. No actual guest mapping, symbol scope/version semantics, initialization or game execution.
+
 ## 0.13.1 — Advanced Dynamic Linking (analysis and synthetic relocation fixture)
 
 Adds bounded ELF64 dynamic symbol and RELA/PLT table analysis using SysV/GNU hash-derived symbol counts. Boot preflight reports import/export name candidates and missing or ambiguous symbols across successfully analyzed modules. A separate original data-only fixture tests AArch64 RELATIVE, ABS64, GLOB_DAT and JUMP_SLOT arithmetic with simulated addresses. Actual guest linking, symbol version/scope semantics, RELR, initializers, Horizon ABI and game execution remain unsupported.
