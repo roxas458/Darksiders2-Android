@@ -44,7 +44,7 @@ def parse_nso(data):
             raise ValueError("Segment overlaps header")
         if size == 0 and stored:
             raise ValueError("Unexpected empty segment encoding")
-        raw = data[src:src + stored]
+        raw = bytes(data[src:src + stored])
         if flags & (1 << i) and size:
             raw = lz4.block.decompress(raw, uncompressed_size=size)
         if len(raw) != size:
@@ -81,7 +81,7 @@ def run_probe(segments, steps=4096, timeout_us=2000000):
         extent = round_up(dst + len(raw) + bss) - start
         uc.mem_map(BASE + start, extent, UC_PROT_READ | UC_PROT_WRITE)
         if raw:
-            uc.mem_write(BASE + dst, raw)
+            uc.mem_write(BASE + dst, bytes(raw))
         prot = UC_PROT_READ
         if name == ".text":
             prot |= UC_PROT_EXEC
@@ -178,6 +178,9 @@ def main():
         print(text)
         return 0
     except Exception as exc:
+        if args.self_test:
+            import traceback
+            traceback.print_exc()
         print(json.dumps({"probe_error": str(exc), "original_menu_reached": False}), file=sys.stderr)
         return 1
 
