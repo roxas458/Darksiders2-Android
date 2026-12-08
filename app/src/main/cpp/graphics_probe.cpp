@@ -7,6 +7,7 @@
 #include <cstring>
 #include <cstdint>
 #include "graphics_plan.h"
+#include "runtime_checks.h"
 
 namespace {
 void check(VkResult r,const char* label){
@@ -168,12 +169,13 @@ struct Probe {
     }
 };
 }
-extern "C" JNIEXPORT jstring JNICALL Java_org_darksiders2_android_ModuleActivity_runGraphicsFixture(JNIEnv* env,jclass){
-    std::string report;
+ds2::Check ds2::checkGraphics(){
     try{
         Probe probe;probe.init();probe.execute(ds2::gfx::fixturePlan());
-        report=std::string("GPU RESOURCE TEST: PASS\nGPU: ")+probe.props.deviceName+
-          "\nRGBA8 texture and target: PASS\nMemory allocation and binding: PASS\nUpload / clear / copy / readback: PASS\n64 bytes verified on GPU\nInternal command plan only\nNVN ABI and guest shaders: not implemented";
-    }catch(const std::exception& e){report=std::string("GPU resource test failed: ")+e.what();}
-    return env->NewStringUTF(report.c_str());
+        return {true,std::string("GPU RESOURCE TEST: PASS\nGPU: ")+probe.props.deviceName+
+          "\nRGBA8 texture and target: PASS\nMemory allocation and binding: PASS\nUpload / clear / copy / readback: PASS\n64 bytes verified on GPU\nInternal command plan only\nNVN ABI and guest shaders: not implemented"};
+    }catch(const std::exception& e){return {false,std::string("GPU resource test failed: ")+e.what()};}
+}
+extern "C" JNIEXPORT jstring JNICALL Java_org_darksiders2_android_ModuleActivity_runGraphicsFixture(JNIEnv* env,jclass){
+    auto r=ds2::checkGraphics();return env->NewStringUTF(r.detail.c_str());
 }

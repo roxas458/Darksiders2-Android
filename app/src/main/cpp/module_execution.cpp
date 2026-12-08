@@ -7,6 +7,7 @@
 #include <stdexcept>
 #include <cstdint>
 #include "module_relocations.h"
+#include "runtime_checks.h"
 
 #if defined(__aarch64__)
 extern "C" const unsigned char ds2_fixture_start[], ds2_fixture_end[];
@@ -61,12 +62,13 @@ std::string run(){
 }
 }
 #endif
-extern "C" JNIEXPORT jstring JNICALL Java_org_darksiders2_android_ModuleActivity_runExecutionFixture(JNIEnv* env,jclass){
-    std::string report;
+ds2::Check ds2::checkExecution(){
 #if defined(__aarch64__)
-    try{report=run();}catch(const std::exception& e){report=std::string("Trusted execution test failed: ")+e.what();}
+    try{return {true,run()};}catch(const std::exception& e){return {false,std::string("Trusted execution test failed: ")+e.what()};}
 #else
-    report="Trusted execution test requires ARM64";
+    return {false,"Trusted execution test requires ARM64"};
 #endif
-    return env->NewStringUTF(report.c_str());
+}
+extern "C" JNIEXPORT jstring JNICALL Java_org_darksiders2_android_ModuleActivity_runExecutionFixture(JNIEnv* env,jclass){
+    auto r=ds2::checkExecution();return env->NewStringUTF(r.detail.c_str());
 }

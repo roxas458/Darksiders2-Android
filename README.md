@@ -2,6 +2,10 @@
 
 Unofficial Android compatibility research project for Darksiders II: Deathinitive Edition.
 
+## 0.12.0 — Game Runtime Integration (diagnostic coordinator)
+
+Adds a runtime manager that sequences NSO staging, trusted ARM64 execution, host services, Vulkan resource checks and a native input/PCM fixture. Native check functions are shared with the existing module lab. Fresh read-only game folder preflight reports plausible NSO headers, and selected module inspection now reads MOD0 dynamic metadata (DT_NEEDED/SONAME and relocation sizes). These are diagnostic results, not a linked guest runtime. Original game execution remains blocked even when every fixture passes.
+
 ## 0.11.0 — NVN Graphics Compatibility (Vulkan resource foundation)
 
 Adds a bounded internal graphics command plan and offscreen Vulkan fixture: RGBA8 texture and color-target images, staging buffers, memory allocation/binding, image layout transitions, upload/clear/copy/readback with byte-for-byte verification. CI tests command-plan validation; actual GPU execution requires a device. No NVN ABI, Maxwell shader translation, guest texture layouts, guest command stream decoding or original game graphics are implemented.
