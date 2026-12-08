@@ -2,6 +2,10 @@
 
 Unofficial Android compatibility research project for Darksiders II: Deathinitive Edition.
 
+## 0.10.0 — Nintendo Switch OS Compatibility (host foundation)
+
+Adds a C++ host-service dispatcher and fixture tests for service handles, bounded memory buffers, a synthetic read-only filesystem, host threads, thread-local values, monotonic time, manual-reset events and POSIX-to-project error mapping. The Android Module Lab can run the same suite as CI. This is a project-local ABI, not a Horizon kernel or IPC implementation; no SVC interception, guest TLS layout, actual RomFS mount or original game execution.
+
 ## 0.9.0 — Native Module Execution
 
 Adds an isolated, built-in original AArch64 execution fixture. Copies its own position-independent instructions into a private mapping, stages constants and context, applies two fixture relocations (relative pointer and allowlisted host import), then applies RX/R/RW permissions and calls the entry point. Expected result is 42. CI tests relocation bounds and builds ARM64; execution must be validated on an Android device. No externally supplied bytecode is executed. Imported NSO modules remain data-only; Nintendo Switch ELF/MOD0 relocations, exports, dependencies, OS services and original game boot are not implemented.
