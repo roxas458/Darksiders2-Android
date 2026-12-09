@@ -22,6 +22,7 @@ jobs:
       - run: python tools/horizon_sync.py --self-test --out horizon-sync-report.json
       - run: python tools/horizon_ipc.py --self-test --out horizon-ipc-report.json
       - run: python tools/horizon_filesystem.py --self-test --out horizon-filesystem-report.json
+      - run: python tools/horizon_gpu.py --self-test --out horizon-gpu-report.json
       - uses: actions/upload-artifact@v4
         with:
           name: host-cpu-probe-report
@@ -34,4 +35,5 @@ jobs:
             horizon-sync-report.json
             horizon-ipc-report.json
             horizon-filesystem-report.json
+            horizon-gpu-report.json
           if-no-files-found: error
