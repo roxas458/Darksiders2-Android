@@ -87,6 +87,19 @@ class Guest:
             self.uc.mem_protect(page, size, prot)
         self.sealed = True
 
+    def dispatch_svc(self, svc):
+        if svc == 0x1e:
+            ticks = (time.monotonic_ns()-self.epoch)*19200000//1000000000
+            self.uc.reg_write(UC_ARM64_REG_X0, ticks)
+        elif svc == 0x25 and self.uc.reg_read(UC_ARM64_REG_X1) == 0xffff8000:
+            self.uc.reg_write(UC_ARM64_REG_X0, 0)
+            self.uc.reg_write(UC_ARM64_REG_X1, 1)
+        elif svc == 0x07:
+            return "guest_exit_process"
+        else:
+            return "unsupported_horizon_svc"
+        return "resume"
+
     def run(self, module, offset, steps=4096, timeout_us=2000000):
         if not self.sealed or not 1 <= steps <= 100000 or not 1 <= timeout_us <= 5000000:
             raise ValueError("Invalid execution configuration")
@@ -131,18 +144,10 @@ class Guest:
                 pc, svc = pending[0]
                 call = {"pc": hex(pc), "svc": hex(svc), "handled": False}
                 report["svc_calls"].append(call)
-                if svc == 0x1e:
-                    ticks = (time.monotonic_ns()-self.epoch)*19200000//1000000000
-                    self.uc.reg_write(UC_ARM64_REG_X0, ticks)
-                elif svc == 0x25 and self.uc.reg_read(UC_ARM64_REG_X1) == 0xffff8000:
-                    self.uc.reg_write(UC_ARM64_REG_X0, 0)
-                    self.uc.reg_write(UC_ARM64_REG_X1, 1)
-                elif svc == 0x07:
-                    call["handled"] = True
-                    report["stop"] = "guest_exit_process"
-                    break
-                else:
-                    report["stop"] = "unsupported_horizon_svc"
+                action = self.dispatch_svc(svc)
+                if action != "resume":
+                    call["handled"] = action == "guest_exit_process"
+                    report["stop"] = action
                     break
                 call["handled"] = True
                 pc += 4
