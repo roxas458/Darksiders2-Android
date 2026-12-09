@@ -1,9 +1,29 @@
-# 0.13.9 Horizon IPC & System Services
+# Horizon IPC & System Services Integration — alpha.8
 
-Module Lab -> Run Horizon IPC & kernel fixture. Modeled SVC 0x1f opens the sm: fixture port using checked guest memory, and 0x21 routes session messages. HIPC type-4 requests with no buffer descriptors, optional PID-only special header, 16-byte-aligned SFCI header, bounded raw words and SFCO responses with optional moved handle are supported. CMIF version 0 or 1 header accepted; replies use version 0. PID presence is modeled, not authenticated. SM command 0 registers the synthetic client, command 1 looks up two project-local names ds2:fs and ds2:sys. No actual Nintendo service names are implemented other than the limited sm: fixture. Missing registration, invalid names and unknown names get documented SM results. Sessions use the existing bounded handle table and close independently.
+The host scheduler now implements ConnectToNamedPort (0x1f) and
+SendSyncRequest (0x21) for the executing thread's 256-byte TLS command buffer.
+It parses bounded descriptor-free HIPC/CMIF requests and PID-only special
+headers, builds SFCO replies with optional moved session handles, and uses the
+existing typed handle table and CloseHandle. SM legacy CMIF RegisterClient and
+GetServiceHandle are implemented for the available service registry. The set
+service implements GetLanguageCode using a configurable host value (default
+en-US); ds2:sys is explicitly a local fixture. CMIF control QueryPointerBufferSize
+reports zero because pointer buffers are not supported. Unknown ports/services/
+commands and malformed packets stop with diagnostic information rather than
+pretending success. No requests are forwarded to real host services.
 
-ds2:fs commands 0 (size) and 1 (offset/count inline read) access only the built-in synthetic file via host service registry. No host paths, writable files or actual game data. ds2:sys command 0 returns the fixture protocol version. These command IDs are project-local, not Nintendo APIs. Unsupported commands/descriptors and malformed requests are reported out-of-band without pretending success; no real SVC interception. No domain objects, copy handles, general buffer descriptors, TIPC, real fsp-srv, guest scheduler or actual service permissions. The fixture is single-thread dispatched.
-
-CI tests registration gate, unknown service, moved handles, file bytes, session close and stale handles, malformed framing, PID flag and TLS command-buffer isolation. Android runtime and game input unverified. Original game execution remains blocked.
-
-References: https://switchbrew.org/wiki/HIPC , https://switchbrew.org/wiki/Services_API , https://switchbrew.org/wiki/SVC , https://switchbrew.org/wiki/Error_codes .
+Commands:
+```
+python tools/horizon_ipc.py --self-test
+python tools/horizon_ipc.py --exefs /path/to/exefs --language ru --out ipc-report.json
+```
+Only legally accessible unpacked NSOs. The raw RTLD entry/register contract
+is still speculative. No TIPC, domain objects, receive-list/map-alias/pointer
+descriptors, copied handles, actual fsp-srv, applet, HID, audio or GPU services.
+No Android CPU integration or game boot verified. CI exercises guest ARM64
+connect/register SVCs and dispatcher tests for session transfer, settings,
+malformed/unknown requests, TLS isolation, handle close. The report records
+service/command/result and stops; no actual game files are bundled.
+References: https://switchbrew.org/wiki/HIPC ,
+https://switchbrew.org/wiki/Services_API ,
+https://switchbrew.org/wiki/Settings_services .
