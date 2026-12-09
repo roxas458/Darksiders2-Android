@@ -23,6 +23,7 @@ jobs:
       - run: python tools/horizon_ipc.py --self-test --out horizon-ipc-report.json
       - run: python tools/horizon_filesystem.py --self-test --out horizon-filesystem-report.json
       - run: python tools/horizon_gpu.py --self-test --out horizon-gpu-report.json
+      - run: python tools/maxwell_fifo.py --self-test --out maxwell-report.json
       - uses: actions/upload-artifact@v4
         with:
           name: host-cpu-probe-report
@@ -36,4 +37,5 @@ jobs:
             horizon-ipc-report.json
             horizon-filesystem-report.json
             horizon-gpu-report.json
+            maxwell-report.json
           if-no-files-found: error

@@ -106,6 +106,9 @@ class GpuScheduler(FilesystemScheduler):
             return self.reply(0,self.handle("transfer",Transfer(addr,size)))
         return super().dispatch_svc(n)
 
+    def supports_ioctl(self,request):
+        return request in (CREATE,ALLOC,PARAM,MAP,UNMAP)
+
     def ioctl(self,device,request,data):
         if device.name=="/dev/nvmap":
             if request==CREATE:
@@ -204,10 +207,9 @@ class GpuScheduler(FilesystemScheduler):
             dev=self.devices.get(fd)
             if not dev:
                 return self.nv_result(BAD_PARAMETER)
-            supported=(CREATE,ALLOC,PARAM,MAP,UNMAP)
             log={"operation":"ioctl","device":dev.name,"request":hex(req)}
             self.gpu_log.append(log)
-            if req not in supported:
+            if not self.supports_ioctl(req):
                 log["status"]="unsupported"
                 # Never report successful GPU command execution.
                 return self.nv_result(NOT_IMPLEMENTED)
