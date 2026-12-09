@@ -14,6 +14,8 @@ py -3 -m pip install -r tools/requirements-cpu-probe.txt
 py -3 tools/real_boot.py --exefs "C:\GameData\exefs" --romfs "C:\GameData\romfs" --out boot-report.json
 ```
 
+On Windows, install Python 3.12, then double-click `RealBoot.cmd` and enter the directory containing exefs and romfs. Alternatively run `RealBoot.cmd --self-test` without game files. The launcher creates an isolated local environment, installs the pinned dependencies if necessary, and writes a timestamped JSON report under boot-reports. Game data and reports are not uploaded automatically.
+
 Use only legally accessible, already unpacked files; no game data is included.
 The report lists module build IDs, segment sizes, the first observed blocker,
 guest PC/module offset and recent service diagnostics. It does not establish a

@@ -23,3 +23,8 @@ game-data/
 *.nca
 *.nso
 *.keys
+
+# Local boot diagnostics
+.boot-venv/
+boot-reports/
+__pycache__/
