@@ -19,6 +19,7 @@ jobs:
       - run: python tools/auto_link.py --self-test --out auto-link-report.json
       - run: python tools/horizon_process.py --self-test --out horizon-process-report.json
       - run: python tools/horizon_threading.py --self-test --out horizon-threading-report.json
+      - run: python tools/horizon_sync.py --self-test --out horizon-sync-report.json
       - uses: actions/upload-artifact@v4
         with:
           name: host-cpu-probe-report
@@ -28,4 +29,5 @@ jobs:
             auto-link-report.json
             horizon-process-report.json
             horizon-threading-report.json
+            horizon-sync-report.json
           if-no-files-found: error
