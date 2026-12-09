@@ -2,6 +2,27 @@
 
 Unofficial Android compatibility research project for Darksiders II: Deathinitive Edition.
 
+## Real-input boot validation (next milestone)
+
+Stop adding speculative subsystem versions until a real-input report is available.
+The latest alpha.11 Android APK remains diagnostic; the combined host runtime
+supports partial CPU, IPC, filesystem and GPU command capture, but has not booted
+the original game. Run the existing combined stack through one triage entry:
+
+```powershell
+py -3 -m pip install -r tools/requirements-cpu-probe.txt
+py -3 tools/real_boot.py --exefs "C:\GameData\exefs" --romfs "C:\GameData\romfs" --out boot-report.json
+```
+
+Use only legally accessible, already unpacked files; no game data is included.
+The report lists module build IDs, segment sizes, the first observed blocker,
+guest PC/module offset and recent service diagnostics. It does not establish a
+correct RTLD startup ABI or prove game boot. Output is diagnostic, not a save
+file. CI uses synthetic inputs only. The next code change should target a real
+observed blocker; if no legal game inputs are available, that is the current
+validation dependency. Android CPU integration and real Maxwell-to-Vulkan
+execution remain separate major milestones.
+
 ## 0.14.0-alpha.2 — Main Menu Integration: host CPU backend evaluation
 
 A separate developer-only Python tool uses Unicorn 2.1.4 AArch64 emulation to probe the text start of one already accessible NSO, map validated segments and a synthetic stack, and stop on SVC, return sentinel, CPU/memory error or strict execution budget. No guest syscall is forwarded, no relocations applied, no menu rendered. The APK remains diagnostic; Unicorn is not linked or redistributed in it. The standalone host workflow tests a synthetic NSO and publishes JSON. See docs/HOST_CPU_BACKEND.md.
