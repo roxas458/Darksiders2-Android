@@ -90,6 +90,17 @@ class IpcScheduler(SyncScheduler):
     def session(self,name):
         return self.handle("ipc",Session(name))
 
+    def service_available(self,name):
+        return name in ("set","ds2:sys")
+
+    def parse_request(self,packet):
+        return parse(packet),None
+
+    def dispatch_packet(self,session,request,buffer):
+        if buffer is not None:
+            raise Unsupported("Unexpected descriptor")
+        return self.dispatch_request(session,*request)
+
     def dispatch_request(self,session,kind,pid,command,payload):
         if kind==5:
             if pid or payload or command!=3:
@@ -110,7 +121,7 @@ class IpcScheduler(SyncScheduler):
             require(name and not any(tail) and all(33<=x<=126 for x in name),
                     "Invalid service name")
             name=name.decode("ascii")
-            if name not in ("set","ds2:sys"):
+            if not self.service_available(name):
                 raise Unsupported("Unimplemented service "+name)
             if len(self.handles)>=MAX_HANDLES:
                 return encode_response((3<<9)|21)
@@ -147,9 +158,9 @@ class IpcScheduler(SyncScheduler):
             log={"thread":self.current.tid,"session":h,"service":session.name}
             self.ipc_log.append(log)
             try:
-                kind,pid,command,payload=parse(packet)
-                log["command"]=command
-                response=self.dispatch_request(session,kind,pid,command,payload)
+                request,buffer=self.parse_request(packet)
+                log["command"]=request[2]
+                response=self.dispatch_packet(session,request,buffer)
             except Unsupported as exc:
                 log["stop"]=str(exc)
                 return "unsupported_ipc"
@@ -180,7 +191,7 @@ def self_test():
     # Exercise full session exchange using the same TLS dispatcher.
     # This portion is a dispatcher unit test, not a resumed exited process.
     def send(handle,request):
-        p.uc.mem_write(TLS,request)
+        p.uc.mem_write(TLS,bytes(request))
         p.uc.reg_write(REGS[0],handle)
         action=p.dispatch_svc(0x21)
         return action,bytes(p.uc.mem_read(TLS,COMMAND_SIZE))

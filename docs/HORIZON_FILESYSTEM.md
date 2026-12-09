@@ -1,7 +1,28 @@
-# 0.13.10 Horizon Filesystem Compatibility
+# Horizon Filesystem & RomFS Integration — alpha.9
 
-Game boot preflight discovers the already accessible romfs folder under the user's selected SAF tree, selects one nonempty readable file and runs a native IPC round trip. Java resolves exact path components only below the selected RomFS root through DocumentsContract children; rejects traversal, malformed UTF-8, ambiguous names, cycles and depth/entry budgets. Opens files in r mode, seeks with FileChannel, and reads at most 64 KiB per call. Providers without seek support or stable file size may fail. Directory snapshots are sorted packed records (type byte, UTF-8 length u16, name bytes), capped at 64 KiB. No writes or extraction. No title authenticity check.
+Fixes alpha.8 CI: convert mutable request bytes to bytes before Unicorn
+mem_write. Extends HIPC with a single X/static send or A/B map-alias buffer
+including 39-bit guest addresses; other descriptor combinations are rejected.
+Adds a read-only expanded directory backend for fsp-srv SetCurrentProcess,
+OpenDataFileSystemByCurrentProcess, IFileSystem GetEntryType/OpenFile/
+OpenDirectory, IFile Read/GetSize and IDirectory Read/GetEntryCount. Directory
+entries use the 0x310-byte ABI layout. File reads use explicit 64-bit offsets,
+report bytes read and EOF, and are bounded to 1 MiB per command. File sessions
+close on CloseHandle or diagnostic termination. Guest paths are confined to
+the selected RomFS root; traversal and symlinks/reparse points are rejected.
+Use a trusted, unchanged directory tree; the Windows path backend and directory
+enumeration do not protect against concurrent hostile host filesystem changes.
+No writes, archive decryption, raw RomFS storage image, save data, domains,
+TIPC, combined descriptors, or actual game startup. The kernel service result
+subset is diagnostic, not firmware-exact. The SDK may require additional
+commands and pointer/domain setup. No Android CPU backend is bundled.
 
-The ds2:rom project-local service is available only when an explicit backend is attached. Root commands 0/1 open file/directory using one A descriptor with NUL-terminated UTF-8 path. Child commands 0 size (u64), 1 read at offset (u64), 2 seek (u64), 3 sequential read use one B descriptor for reads. Directory sessions expose a snapshot byte stream, not Nintendo directory-entry ABI. All addresses are checked against the guest heap; only low-32-bit map-alias addresses/sizes with zero high bits/attributes, one descriptor, and no PID header on these commands supported. The native probe checks file size, first and last bytes via offset/sequential reads, EOF, directory snapshot and closes sessions. Errors are diagnostic, not full Horizon FS result codes. Actual fsp-srv, IFileSystem/IFile/IDirectory protocols, raw RomFS image parsing and guest syscall interception remain unsupported.
-
-CI tests in-memory backend and path/descriptor validation; Android SAF round trip and real game files are unverified. Original game execution remains blocked. HIPC framing reference: https://switchbrew.org/wiki/HIPC .
+```
+python tools/horizon_filesystem.py --self-test
+python tools/horizon_filesystem.py --exefs /path/to/exefs --romfs /path/to/romfs --out fs-report.json
+```
+Only legally accessible unpacked files. CI checks moved sessions, high guest
+addresses, offset reads, EOF, directory entries, path rejection and actual
+ARM64 SendSyncRequest reading a synthetic resource into guest memory.
+References: https://switchbrew.org/wiki/Filesystem_services ,
+https://switchbrew.github.io/libnx/hipc_8h_source.html .
