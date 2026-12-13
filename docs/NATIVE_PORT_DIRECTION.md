@@ -1,9 +1,8 @@
 # Native Android port: scope and acceptance gates
 
 Goal: standalone Android arm64-v8a execution of the original game engine,
-using Android-compatible platform services and Vulkan rendering, without a
-separately installed Switch emulator. No original copyrighted game content
-is included.
+using Android-compatible platform services and Vulkan rendering.
+No original copyrighted game content is included.
 
 1. Establish lawful access to engine source and build rights, or accessible
    original ARM64 executable modules for a static binary adaptation study.
@@ -20,7 +19,3 @@ is included.
    gameplay, audio, input, saves and device performance. Each gate requires
    actual evidence, not synthetic tests alone.
 
-The 0.15.0 external Eden experiment is reverted; no emulator launcher or
-external Eden package requirement remains. The previous Android and host
-research code is preserved. The Android versionCode increases to 36 so a
-previous debug installation can be updated with the same signing key.

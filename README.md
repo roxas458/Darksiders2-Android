@@ -4,9 +4,7 @@ Unofficial Android compatibility research project for Darksiders II: Deathinitiv
 
 ## 0.15.0-native-preview — Native port direction
 
-This project targets a standalone Android ARM64 port, not an emulator frontend.
-The external Eden launcher experiment has been reverted. The APK remains a
-diagnostic preview, not a playable native port.
+This project targets a standalone Android ARM64 port. The APK is currently a diagnostic preview.
 
 Preferred path: build and adapt legally available game-engine source for Android.
 If source is unavailable, investigate static recompilation / binary adaptation
