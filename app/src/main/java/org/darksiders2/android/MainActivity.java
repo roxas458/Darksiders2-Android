@@ -54,9 +54,9 @@ public final class MainActivity extends Activity {
         TextView title = label(root,"DARKSIDERS II\nANDROID");
         title.setTextSize(34);
         title.setTextColor(Color.rgb(220,198,150));
-        label(root,"0.14.0-alpha.2 | Main Menu Integration preview");
-        label(root,"GAME LAUNCH — unavailable: original runtime not integrated");
-        Button play=new Button(this);play.setText("Play Darksiders II (not available)");play.setEnabled(false);root.addView(play);
+        label(root,"0.15.0 | Accelerated Runtime Integration");
+        label(root,"EXTERNAL RUNTIME — Eden (separate installation; game boot unverified)");
+        button(root,"Accelerated runtime / launch with Eden",()->startActivity(new Intent(this,BackendActivity.class)));
         button(root,"Main menu readiness / boot diagnostics",()->startActivity(new Intent(this,BootActivity.class)));
         button(root,"Settings",()->startActivity(new Intent(this,SettingsActivity.class)));
         configuration=label(root,new AppSettings(this).summary());
@@ -119,8 +119,8 @@ public final class MainActivity extends Activity {
         if(configuration!=null) configuration.setText(new AppSettings(this).summary());
     }
     private void shareDiagnostics() {
-        String data="0.14.0-alpha.2 — Diagnostic report\n"+status.getText()+"\n"+new AppSettings(this).summary()
-            +"\n"+dataStatus.getText()+"\nOriginal game launch unavailable";
+        String data="0.15.0 — Diagnostic report\n"+status.getText()+"\n"+new AppSettings(this).summary()
+            +"\n"+dataStatus.getText()+"\nEmbedded game launch unavailable; external backend boot unverified";
         Intent share=new Intent(Intent.ACTION_SEND);
         share.setType("text/plain");share.putExtra(Intent.EXTRA_TEXT,data);
         startActivity(Intent.createChooser(share,"Share diagnostics"));

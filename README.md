@@ -2,7 +2,16 @@
 
 Unofficial Android compatibility research project for Darksiders II: Deathinitive Edition.
 
-## Real-input boot validation (next milestone)
+## 0.15.0 — Accelerated Runtime Integration
+
+The Android launcher can detect a separately installed Eden backend, open its
+home screen, and send an explicitly selected local NSP/XCI/NRO document through
+its exported Android launch interface with temporary read-only URI access.
+No upstream emulator binaries or game data are bundled; actual boot is unverified.
+This is external backend integration, not a standalone port. The experimental
+host diagnostics remain available. See [integration notes](docs/ACCELERATED_RUNTIME.md).
+
+## Real-input boot validation (research path)
 
 Stop adding speculative subsystem versions until a real-input report is available.
 The latest alpha.11 Android APK remains diagnostic; the combined host runtime
