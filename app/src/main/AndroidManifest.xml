@@ -1,13 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-feature android:name="android.hardware.vulkan.version" android:version="0x00400000" android:required="false"/>
-    <queries>
-        <package android:name="dev.eden.eden_emulator"/>
-        <package android:name="dev.legacy.eden_emulator"/>
-        <package android:name="dev.eden.eden_emulator.nightly"/>
-        <package android:name="dev.legacy.eden_emulator.nightly"/>
-    </queries>
     <application android:label="Darksiders II Android" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false">
-        <activity android:name=".BackendActivity" android:exported="false"/>
         <activity android:name=".BootActivity" android:exported="false"/>
         <activity android:name=".RuntimeActivity" android:exported="false"/>
         <activity android:name=".ModuleActivity" android:exported="false"/>

@@ -2,14 +2,21 @@
 
 Unofficial Android compatibility research project for Darksiders II: Deathinitive Edition.
 
-## 0.15.0 — Accelerated Runtime Integration
+## 0.15.0-native-preview — Native port direction
 
-The Android launcher can detect a separately installed Eden backend, open its
-home screen, and send an explicitly selected local NSP/XCI/NRO document through
-its exported Android launch interface with temporary read-only URI access.
-No upstream emulator binaries or game data are bundled; actual boot is unverified.
-This is external backend integration, not a standalone port. The experimental
-host diagnostics remain available. See [integration notes](docs/ACCELERATED_RUNTIME.md).
+This project targets a standalone Android ARM64 port, not an emulator frontend.
+The external Eden launcher experiment has been reverted. The APK remains a
+diagnostic preview, not a playable native port.
+
+Preferred path: build and adapt legally available game-engine source for Android.
+If source is unavailable, investigate static recompilation / binary adaptation
+of legally accessible original ARM64 modules. A feasibility audit must precede
+any claim of native execution. Preserve the existing host Unicorn tools as
+development diagnostics only; they are not shipped as the game's runtime.
+Existing Vulkan, input, audio and native mapping fixtures remain independent.
+No original engine execution, translated NVN rendering, or game boot is verified.
+
+See docs/NATIVE_PORT_DIRECTION.md.
 
 ## Real-input boot validation (research path)
 
